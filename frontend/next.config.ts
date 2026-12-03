@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  allowedDevOrigins: ['localhost'],
+  allowedDevOrigins: ['10.240.50.31'],
 };
 
 export default nextConfig;

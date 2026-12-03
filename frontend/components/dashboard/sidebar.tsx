@@ -19,12 +19,12 @@ const menuItems = [
     },
     {
         title: "My Tasks",
-        href: "/dashboard/todos",
+        href: "/todos",
         icon: CheckSquare,
     },
     {
         title: "Add Task",
-        href: "/dashboard/todos/new",
+        href: "/todos/new",
         icon: Plus,
     },
 ];
@@ -65,8 +65,8 @@ export default function Sidebar() {
                             key={item.href}
                             href={item.href}
                             className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${active
-                                    ? "bg-violet-50 text-violet-700"
-                                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                                ? "bg-violet-50 text-violet-700"
+                                : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
                                 }`}
                         >
                             <Icon size={19} />

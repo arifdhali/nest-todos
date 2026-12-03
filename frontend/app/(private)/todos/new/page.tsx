@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,25 +18,17 @@ import {
 } from "@/components/ui/select";
 
 import { Card, CardContent } from "@/components/ui/card";
+import Tiptap from "@/components/Tiptap";
+import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
 
 export default function AddTodoPage() {
-    const router = useRouter();
 
-    const [formData, setFormData] = useState({
-        title: "",
-        description: "",
-        priority: "Medium",
-        status: "Pending",
-        dueDate: "",
-    });
+
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
 
-        console.log("New Todo:", formData);
 
-        // Connect your API here.
-        router.push("/dashboard/todos");
     };
 
     return (
@@ -60,7 +51,7 @@ export default function AddTodoPage() {
             </div>
 
             {/* Form */}
-            <Card className="max-w-3xl border-none shadow-sm">
+            <Card className="  border shadow-sm">
                 <CardContent className="p-6 sm:p-8">
                     <form onSubmit={handleSubmit} className="space-y-6">
 
@@ -71,13 +62,7 @@ export default function AddTodoPage() {
                             <Input
                                 id="title"
                                 placeholder="e.g. Complete dashboard UI"
-                                value={formData.title}
-                                onChange={(e) =>
-                                    setFormData({
-                                        ...formData,
-                                        title: e.target.value,
-                                    })
-                                }
+
                                 required
                             />
                         </div>
@@ -86,18 +71,7 @@ export default function AddTodoPage() {
                         <div className="space-y-2">
                             <Label htmlFor="description">Description</Label>
 
-                            <Textarea
-                                id="description"
-                                placeholder="Describe what needs to be done..."
-                                rows={5}
-                                value={formData.description}
-                                onChange={(e) =>
-                                    setFormData({
-                                        ...formData,
-                                        description: e.target.value,
-                                    })
-                                }
-                            />
+                            <SimpleEditor />
                         </div>
 
                         {/* Priority and Status */}
@@ -107,13 +81,7 @@ export default function AddTodoPage() {
                                 <Label>Priority</Label>
 
                                 <Select
-                                    value={formData.priority}
-                                    onValueChange={(value) =>
-                                        setFormData({
-                                            ...formData,
-                                            priority: value,
-                                        })
-                                    }
+
                                 >
                                     <SelectTrigger>
                                         <SelectValue />
@@ -131,13 +99,7 @@ export default function AddTodoPage() {
                                 <Label>Status</Label>
 
                                 <Select
-                                    value={formData.status}
-                                    onValueChange={(value) =>
-                                        setFormData({
-                                            ...formData,
-                                            status: value,
-                                        })
-                                    }
+
                                 >
                                     <SelectTrigger>
                                         <SelectValue />
@@ -168,13 +130,7 @@ export default function AddTodoPage() {
                                 <Input
                                     id="dueDate"
                                     type="date"
-                                    value={formData.dueDate}
-                                    onChange={(e) =>
-                                        setFormData({
-                                            ...formData,
-                                            dueDate: e.target.value,
-                                        })
-                                    }
+
                                     className="pl-10"
                                 />
                             </div>

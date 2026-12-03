@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CheckSquare } from "lucide-react";
 import CurrentYear from "./currentYear";
 
-export default function Footer() {
+export default async function Footer() {
     return (
         <footer className="border-t bg-gray-950 text-gray-300">
             <div className="mx-auto max-w-7xl px-6 py-14">

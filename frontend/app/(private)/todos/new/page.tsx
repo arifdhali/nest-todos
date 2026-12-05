@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, CalendarDays } from "lucide-react";
 
@@ -18,7 +18,6 @@ import {
 } from "@/components/ui/select";
 
 import { Card, CardContent } from "@/components/ui/card";
-import Tiptap from "@/components/Tiptap";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
 
 export default function AddTodoPage() {
@@ -71,7 +70,9 @@ export default function AddTodoPage() {
                         <div className="space-y-2">
                             <Label htmlFor="description">Description</Label>
 
-                            <SimpleEditor />
+                            <Suspense fallback="Loading editor...">
+                                <SimpleEditor />
+                            </Suspense>
                         </div>
 
                         {/* Priority and Status */}
@@ -81,7 +82,7 @@ export default function AddTodoPage() {
                                 <Label>Priority</Label>
 
                                 <Select
-
+                                    value={"Low"}
                                 >
                                     <SelectTrigger>
                                         <SelectValue />

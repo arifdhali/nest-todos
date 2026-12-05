@@ -445,8 +445,10 @@ export const handleImageUpload = async (
     await new Promise((resolve) => setTimeout(resolve, 500))
     onProgress?.({ progress })
   }
+  // Create a local image preview
+  const imageUrl = URL.createObjectURL(file);
 
-  return "https://template.tiptap.dev/images/tiptap-ui-placeholder-image.jpg"
+  return imageUrl ? imageUrl : "https://template.tiptap.dev/images/tiptap-ui-placeholder-image.jpg"
 }
 
 type ProtocolOptions = {

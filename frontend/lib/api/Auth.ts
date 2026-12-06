@@ -4,7 +4,7 @@ const URL = {
     register: "/register",
     forgot_password: "/forgot-password"
 }
-export const LoginApi = async (data) => {
+export const LoginApi = async (data: any) => {
 
     try {
         let response = await API.post(URL.login, data);

@@ -122,7 +122,7 @@ export default function TodosPage() {
                     </p>
                 </div>
 
-                <Link className={(buttonVariants({ variant: "default" }))} href="/dashboard/todos/new">
+                <Link className={(buttonVariants({ variant: "default" }))} href="/todos/new">
                     <Plus size={18} className="mr-2" />
                     Add New Task
                 </Link>
@@ -244,7 +244,7 @@ export default function TodosPage() {
                                             aria-label="Edit task"
 
                                         >
-                                            <Link href={`/dashboard/todos/${todo.id}/edit`}>
+                                            <Link href={`/todos/${todo.id}/edit`}>
                                                 <Pencil size={17} />
                                             </Link>
                                         </Button>
@@ -266,7 +266,6 @@ export default function TodosPage() {
                 </CardContent>
             </Card>
 
-            {/* Delete Confirmation */}
             <DeleteTodoDialog
                 open={deleteId !== null}
                 onOpenChange={(open) => {
@@ -279,13 +278,12 @@ export default function TodosPage() {
             <Drawer swipeDirection="right" open={showMore} onOpenChange={setShowMore}>
                 <DrawerContent>
                     <DrawerHeader>
-                        <DrawerTitle>Are you absolutely sure?</DrawerTitle>
-                        <DrawerDescription>This action cannot be undone.</DrawerDescription>
+                        <DrawerTitle>You have shared with this users</DrawerTitle>
+                        <DrawerDescription>You can modfiy it</DrawerDescription>
                     </DrawerHeader>
                     <div className="p-4">{/* Content here */}</div>
                     <DrawerFooter>
-                        <Button>Submit</Button>
-                        <DrawerClose render={<Button variant="outline" />}>Cancel</DrawerClose>
+                        <DrawerClose render={<Button variant="outline" />}>Close</DrawerClose>
                     </DrawerFooter>
                 </DrawerContent>
             </Drawer>

@@ -4,7 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "@/app/globals.css";
 import { ReactNode } from "react";
 import { defaultMetadata } from "@/lib/seo";
-
+import { TooltipProvider } from "@/components/ui/tooltip"
 const geistSans = Geist({
     variable: "--font-geist-sans",
     subsets: ["latin"],
@@ -27,8 +27,14 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
                 <div className="min-h-screen bg-slate-50">
                     <Sidebar />
 
-                    <main className="min-h-screen pl-64">{children}</main>
+                    <main className="min-h-screen pl-64">
+
+                        <TooltipProvider>
+                            {children}
+                        </TooltipProvider>
+                    </main>
                 </div>
+
             </body>
         </html>
     );

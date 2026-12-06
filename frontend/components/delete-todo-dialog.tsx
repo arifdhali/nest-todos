@@ -28,7 +28,7 @@ export default function DeleteTodoDialog({
             <DialogContent className="sm:max-w-md">
 
                 <DialogHeader>
-                    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
+                    <div className="mb-3 mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
                         <AlertTriangle size={24} />
                     </div>
 

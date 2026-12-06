@@ -169,7 +169,7 @@ const MainToolbarContent = ({
           data-active-state={isSearchAndReplaceOpen ? "on" : "off"}
           onClick={onSearchAndReplaceClick}
         />
-        <ThemeToggle />
+        {/* <ThemeToggle /> */}
       </ToolbarGroup>
     </>
   )
@@ -234,6 +234,7 @@ export function SimpleEditor() {
         },
       }),
       Image.configure({
+        resize: { enabled: true },
         inline: false,
         allowBase64: false,
       }),

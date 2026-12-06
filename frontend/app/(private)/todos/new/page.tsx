@@ -1,14 +1,17 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
-import { ArrowLeft, CalendarDays } from "lucide-react";
+import { CalendarDays, Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from "@/components/ui/tooltip"
 import {
     Select,
     SelectContent,
@@ -19,6 +22,7 @@ import {
 
 import { Card, CardContent } from "@/components/ui/card";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
+import UserChip from "@/components/user-chip";
 
 export default function AddTodoPage() {
 
@@ -35,12 +39,6 @@ export default function AddTodoPage() {
 
             {/* Header */}
             <div className="mb-8">
-                <Button variant="ghost" className="mb-4 -ml-3">
-                    <Link href="/dashboard/todos">
-                        <ArrowLeft size={18} className="mr-2" />
-                        Back to Tasks
-                    </Link>
-                </Button>
 
                 <h1 className="text-2xl font-bold">Create New Task</h1>
 
@@ -56,7 +54,7 @@ export default function AddTodoPage() {
 
                         {/* Title */}
                         <div className="space-y-2">
-                            <Label htmlFor="title">Task Title *</Label>
+                            <Label htmlFor="title">Task Title<span className="text-red-600">*</span></Label>
 
                             <Input
                                 id="title"
@@ -68,7 +66,7 @@ export default function AddTodoPage() {
 
                         {/* Description */}
                         <div className="space-y-2">
-                            <Label htmlFor="description">Description</Label>
+                            <Label htmlFor="description">Description<span className="text-red-600">*</span></Label>
 
                             <Suspense fallback="Loading editor...">
                                 <SimpleEditor />
@@ -78,17 +76,18 @@ export default function AddTodoPage() {
                         {/* Priority and Status */}
                         <div className="grid gap-5 sm:grid-cols-2">
 
-                            <div className="space-y-2">
+                            <div className="space-y-2 w-full">
                                 <Label>Priority</Label>
 
                                 <Select
                                     value={"Low"}
+
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger className={"w-full"}>
                                         <SelectValue />
                                     </SelectTrigger>
 
-                                    <SelectContent>
+                                    <SelectContent >
                                         <SelectItem value="Low">Low</SelectItem>
                                         <SelectItem value="Medium">Medium</SelectItem>
                                         <SelectItem value="High">High</SelectItem>
@@ -102,7 +101,7 @@ export default function AddTodoPage() {
                                 <Select
 
                                 >
-                                    <SelectTrigger>
+                                    <SelectTrigger className={"w-full"}>
                                         <SelectValue />
                                     </SelectTrigger>
 
@@ -116,29 +115,50 @@ export default function AddTodoPage() {
                                 </Select>
                             </div>
 
-                        </div>
+                            <div className="space-y-2" >
+                                <Label htmlFor="dueDate">Share with
 
-                        {/* Due Date */}
-                        <div className="space-y-2">
-                            <Label htmlFor="dueDate">Due Date</Label>
+                                    <Tooltip key={"top"}>
+                                        <TooltipTrigger>
+                                            <Info size={16} className="text-violet-500 cursor-pointer" />
+                                        </TooltipTrigger>
+                                        <TooltipContent side={"top"} className={"text-center"}>
+                                            <p>Click the user to remove </p>
+                                        </TooltipContent>
+                                    </Tooltip>
+                                </Label>
+                                <div className=" flex gap-2 px-2  min-h-12  items-center flex-wrap border rounded-md">
+                                    {["Arif", "Rahul", "John"].map((name) => (
+                                        <UserChip name={name} />
 
-                            <div className="relative">
-                                <CalendarDays
-                                    size={18}
-                                    className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                />
-
-                                <Input
-                                    id="dueDate"
-                                    type="date"
-
-                                    className="pl-10"
-                                />
+                                    ))}
+                                </div>
                             </div>
+
+                            <div className="space-y-2">
+                                <Label htmlFor="dueDate">Due Date <span className="text-red-600">*</span></Label>
+
+                                <div className="relative">
+                                    <CalendarDays
+                                        size={18}
+                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                                    />
+
+                                    <Input
+                                        id="dueDate"
+                                        type="date"
+
+                                        className="pl-10"
+                                    />
+                                </div>
+                            </div>
+
+
                         </div>
+
 
                         {/* Actions */}
-                        <div className="flex justify-end gap-3 border-t pt-6">
+                        <div className="flex justify-end gap-3 pt-6">
                             <Button variant="outline" >
                                 <Link href="/dashboard/todos">
                                     Cancel

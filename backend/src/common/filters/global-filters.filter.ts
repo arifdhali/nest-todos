@@ -24,8 +24,10 @@ export class GlobalFiltersFilter implements ExceptionFilter {
         ? exception.getResponse()
         : null;
 
-    let message: string | string[] = "Internal server error";
 
+
+    let message: string | string[] = "Internal server error";
+    let errors: Record<string, string> | null = null;
     if (exceptionResponse !== null && typeof exceptionResponse === "object") {
       const body = exceptionResponse as Record<string, unknown>;
 
@@ -34,17 +36,23 @@ export class GlobalFiltersFilter implements ExceptionFilter {
       } else if (typeof body.error === "string") {
         message = body.error;
       }
+
+
+      if (typeof body.errors == "object") {
+        errors = body.errors as Record<string, string>
+      }
+
     }
 
     if (exception instanceof Error) {
       console.error("Stack trace:", exception.stack);
     }
 
-
     response.status(status).json({
       success: false,
       statusCode: status,
       message: Array.isArray(message) ? message[0] : message,
+      errors,
       error: exception instanceof Error ? exception.name : "Error",
       timestamp: new Date().toISOString(),
     });

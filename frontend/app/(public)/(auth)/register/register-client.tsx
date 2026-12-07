@@ -1,23 +1,25 @@
 "use client";
-
+import { useForm, Controller, FieldErrors, FieldValues } from "react-hook-form"
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from "@/components/ui/popover"
-import {
-    InputGroup,
-    InputGroupAddon,
-    InputGroupInput,
-} from "@/components/ui/input-group"
+import { getCountryCallingCode } from "libphonenumber-js";
 import { Calendar } from "@/components/ui/calendar";
 import { Phone } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
+import { registerSchema, RegisterValues } from "@/lib/validation/register.schema";
+import { zodResolver } from "@hookform/resolvers/zod";
+import PhoneInput from 'react-phone-number-input'
+import "react-phone-number-input/style.css";
+import moment from "moment"
+import { RegisterApi } from "@/lib/api/Auth";
 export default function RegisterClient() {
 
     return (
@@ -64,8 +66,40 @@ export default function RegisterClient() {
 
 function FormPanel() {
 
+
     const [open, setOpen] = useState(false)
-    const [date, setDate] = useState<Date | undefined>(undefined)
+
+    const { handleSubmit, control, setValue, setError } = useForm<RegisterValues>({
+        resolver: zodResolver(registerSchema),
+        defaultValues: {
+            first_name: "",
+            last_name: "",
+            email: "",
+            dob: null,
+            country_code: "",
+            phone: "",
+            address: "",
+            preferences: "",
+        }
+    });
+
+
+    const registerSubmit = async (data: RegisterValues) => {
+
+        try {
+
+            let registered = await RegisterApi(data);
+            console.log(registered)
+        } catch (err) {
+            console.log(err.response.data)
+
+        }
+
+    }
+    const onInvalid = (errors: FieldErrors<RegisterValues>) => {
+        console.log("ERRORS:", errors);
+    };
+
     return (
         <div className="">
 
@@ -83,86 +117,152 @@ function FormPanel() {
             </div>
 
             {/* Registration Form */}
-            <FieldSet className="space-y-5">
+            <form noValidate onSubmit={handleSubmit(registerSubmit, onInvalid)}>
+                <FieldSet className="space-y-5">
+                    <FieldGroup>
 
-                <FieldGroup>
-                    <div className="grid grid-cols-2 gap-4">
-                        <Field>
-                            <FieldLabel htmlFor="firstName">First Name <span className="text-red-500">*</span></FieldLabel>
-                            <Input id="firstName" name="first_name" placeholder="First name" autoComplete="given-name" required className=" bg-slate-50" />
-                        </Field>
-                        <div className="space-y-2">
-                            <FieldLabel htmlFor="lastName">Last Name <span className="text-red-500">*</span></FieldLabel>
-                            <Input id="lastName" name="last_name" placeholder="Last name" autoComplete="family-name" required className=" bg-slate-50" />
-                        </div>
-                    </div>
+                        <Controller
+                            name="first_name"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field >
+                                    <FieldLabel htmlFor="firstName">First Name <span className="text-red-500">*</span></FieldLabel>
+                                    <Input
+                                        {...field}
+                                        aria-invalid={fieldState.invalid}
+                                        id="firstName" placeholder="First name" autoComplete="given-name" required className=" bg-slate-50" />
+                                    <FieldError errors={fieldState.error ? [fieldState.error] : []} />
+                                </Field>
+                            )} />
+                        <Controller
+                            name="last_name"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field >
+                                    <FieldLabel htmlFor="lastName">Last Name <span className="text-red-500">*</span></FieldLabel>
+                                    <Input {...field} id="lastName" placeholder="Last name" autoComplete="family-name" required className=" bg-slate-50"
+                                        aria-invalid={fieldState.invalid}
+                                    />
+                                    <FieldError errors={fieldState.error ? [fieldState.error] : []} />
+                                </Field>
+                            )}
+                        />
 
-                    <Field>
-                        <FieldLabel htmlFor="email">
-                            Email Address <span className="text-red-500">*</span>
-                        </FieldLabel>
-                        <div>
-                            <Input
-                                id="email"
-                                name="email"
-                                type="email"
-                                placeholder="you@example.com"
-                                autoComplete="email"
-                                required
-                                className=" bg-slate-50 mb-1 mt-2"
-                            />
-                            <FieldDescription className="text-xs ">This email will use to send essential informations.</FieldDescription>
-                        </div>
-                    </Field>
+                        <Controller
+                            name="email"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field>
+                                    <FieldLabel htmlFor="email">
+                                        Email Address <span className="text-red-500">*</span>
+                                    </FieldLabel>
+                                    <div>
+                                        <Input
+                                            {...field}
+                                            id="email"
+                                            type="email"
+                                            placeholder="you@example.com"
+                                            autoComplete="email"
+                                            required
+                                            className=" bg-slate-50"
+                                            aria-invalid={fieldState.invalid}
+                                        />
+                                        <FieldDescription className="text-xs ">This email will use to send essential informations.</FieldDescription>
+                                    </div>
+                                    <FieldError errors={fieldState.error ? [fieldState.error] : []} />
+                                </Field>
+                            )}
+                        />
+                        <Controller
+                            name="dob"
+                            control={control}
+                            render={({ field }) => (
 
+                                <Field>
+                                    <FieldLabel htmlFor="email">
+                                        Date Of Birth
+                                    </FieldLabel>
+                                    <Popover open={open} onOpenChange={setOpen}>
+                                        <PopoverTrigger render={<Button variant="outline" id="date" className="justify-start font-normal bg-slate-50">{field.value ? new Date(field.value).toLocaleDateString() : "Select date"}</Button>} />
+                                        <PopoverContent className="w-auto overflow-hidden p-0" align="start">
+                                            <Calendar
+                                                {...field}
+                                                mode="single"
+                                                selected={field.value ? new Date(field.value) : undefined}
+                                                defaultMonth={field.value ? new Date(field.value) : undefined}
+                                                captionLayout="dropdown"
+                                                onSelect={(date) => {
+                                                    field.onChange(
+                                                        date ? moment(date).format("YYYY-MM-DD") : null
+                                                    )
+                                                    setOpen(false)
+                                                }}
+                                            />
+                                        </PopoverContent>
+                                    </Popover>
+                                </Field>
+                            )}
+                        />
+                        <Controller
+                            name="phone"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field>
+                                    <FieldLabel htmlFor="email">Phone</FieldLabel>
+                                    <PhoneInput
+                                        id="phone"
+                                        international
+                                        defaultCountry="IN"
+                                        countryCallingCodeEditable={false}
+                                        value={field.value || ""}
+                                        onChange={field.onChange}
+                                        className="custom-phone bg-slate-50 border p-2 h-12 rounded-md"
+                                        onCountryChange={(country) => {
+                                            setValue("country_code", getCountryCallingCode(country))
+                                        }}
+                                        limitMaxLength={true}
+                                    />
+                                    {fieldState.error && (
+                                        <FieldError>{fieldState.error.message}</FieldError>
+                                    )}
+                                </Field>
+                            )}
+                        />
+                        <Controller
+                            name="address"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field >
+                                    <FieldLabel htmlFor="email">Address</FieldLabel>
+                                    <Textarea {...field}
+                                        className="bg-slate-50" />
 
-                    <Field>
-                        <FieldLabel htmlFor="email">
-                            Date Of Birth
-                        </FieldLabel>
-                        <Popover open={open} onOpenChange={setOpen}>
-                            <PopoverTrigger render={<Button variant="outline" id="date" className="justify-start font-normal bg-slate-50">{date ? date.toLocaleDateString() : "Select date"}</Button>} />
-                            <PopoverContent className="w-auto overflow-hidden p-0" align="start">
-                                <Calendar
-                                    mode="single"
-                                    selected={date}
-                                    defaultMonth={date}
-                                    captionLayout="dropdown"
-                                    onSelect={(date) => {
-                                        setDate(date)
-                                        setOpen(false)
-                                    }}
-                                />
-                            </PopoverContent>
-                        </Popover>
-                    </Field>
-                    <Field>
-                        <FieldLabel htmlFor="email">Phone</FieldLabel>
-                        <InputGroup className="bg-slate-50 h-12">
-                            <InputGroupInput id="inline-start-input" />
-                            <InputGroupAddon align="inline-start">
-                                <Phone className="text-muted-foreground" />
-                                +91
-                            </InputGroupAddon>
-                        </InputGroup>
-                    </Field>
-                    <Field >
-                        <FieldLabel htmlFor="email">Address</FieldLabel>
-                        <Textarea className="bg-slate-50" />
-                    </Field>
-                    <Field >
-                        <FieldLabel htmlFor="email">Preferences</FieldLabel>
-                        <Textarea className="bg-slate-50" />
-                    </Field>
-
-                    <Button
-                        type="submit"
-                        className=" w-full bg-violet-600 font-semibold text-white hover:bg-violet-700"
-                    >
-                        Create Account
-                    </Button>
-                </FieldGroup>
-            </FieldSet>
+                                    {fieldState.error && (
+                                        <FieldError>{fieldState.error.message}</FieldError>
+                                    )}
+                                </Field>
+                            )} />
+                        <Controller
+                            name="preferences"
+                            control={control}
+                            render={({ field, fieldState }) => (
+                                <Field >
+                                    <FieldLabel htmlFor="preferences">Preferences</FieldLabel>
+                                    <Textarea {...field} className="bg-slate-50" />
+                                    {fieldState.error && (
+                                        <FieldError>{fieldState.error.message}</FieldError>
+                                    )}
+                                </Field>
+                            )} />
+                        <Button
+                            type="submit"
+                            className=" w-full bg-violet-600 font-semibold text-white hover:bg-violet-700"
+                        >
+                            Create Account
+                        </Button>
+                    </FieldGroup>
+                </FieldSet>
+            </form>
 
             {/* Divider */}
             <div className="my-6 flex items-center gap-4">

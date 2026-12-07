@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { ValidationPipe } from '@nestjs/common';
+import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor.js';
 import { GlobalFiltersFilter } from './common/filters/global-filters.filter.js';
 import cookieParser from 'cookie-parser';
@@ -27,9 +27,16 @@ async function bootstrap() {
       transform: true,
       whitelist: true,
       forbidNonWhitelisted: true,
-      // exceptionFactory(errors) {
-      //   console.log(errors)
-      // },
+      exceptionFactory(validationError) {
+        let errors: Record<string, string> = {}
+        for (const error of validationError) {
+          errors[error.property] = Object.values(error.constraints ?? {})[0];
+        }
+        return new BadRequestException({
+          message: "Validation failed",
+          errors
+        })
+      },
     }))
 
     app.enableShutdownHooks()

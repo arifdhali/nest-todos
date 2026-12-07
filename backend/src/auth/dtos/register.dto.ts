@@ -34,7 +34,7 @@ export class RegisterDto {
     @IsNotEmpty({ message: "Country code is required when phone is provided" })
     country_code?: string;
 
-    @IsOptional()
+    @IsNotEmpty()
     @IsString()
     address?: string;
 

@@ -1,0 +1,15 @@
+model WebhookEvent {
+  id              Int     @id @default(autoincrement())
+  razorpayEventId String  @unique
+  event           String
+  payload         Json
+  processed       Boolean @default(false)
+
+  attempts     Int       @default(0)
+  errorMessage String?
+  processedAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([processed, createdAt])
+  @@map("webhook_events")
+}

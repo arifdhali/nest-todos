@@ -1,17 +1,17 @@
 model SharedTodosHistory {
-    id         Int          @id @default(autoincrement())
-    todo_id    String
-    user_id    Int
-    actions    actionsState
-    created_at DateTime     @default(now())
-    updated_at DateTime     @default(now())
-    todo       Todo         @relation(fields: [todo_id], references: [id])
-    user       Users        @relation("todoHistory", fields: [user_id], references: [id])
+  id         Int          @id @default(autoincrement())
+  todo_id    String
+  user_id    Int
+  actions    actionsState
+  created_at DateTime     @default(now())
+  updated_at DateTime     @default(now())
+  todo       Todo         @relation(fields: [todo_id], references: [id])
+  user       Users        @relation("todoHistory", fields: [user_id], references: [id])
 
-    @@map("shared_todos_history")
+  @@map("shared_todos_history")
 }
 
 enum actionsState {
-    read
-    write
+  read
+  write
 }

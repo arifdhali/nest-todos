@@ -1,0 +1,25 @@
+model Plan {
+  id             Int           @id @default(autoincrement())
+  name           String
+  slug           String        @unique
+  description    String?
+  amount         Int
+  currency       String        @default("INR")
+  interval       Int           @default(1)
+  period         BillingPeriod
+  razorpayPlanId String?       @unique
+  features       Json?
+  isActive       Boolean       @default(true)
+
+  subscriptions Subscription[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("plans")
+}
+
+enum BillingPeriod {
+  MONTHLY
+  YEARLY
+}

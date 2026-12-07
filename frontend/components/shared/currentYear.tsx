@@ -1,11 +1,11 @@
 "use client";
-
-import { Suspense } from "react";
-
+import { useEffect, useState } from "react";
 export default function CurrentYear() {
-    return <>
-        <Suspense fallback={"..."}>
-            {new Date().getFullYear()}
-        </Suspense>
-    </>
+    const [year, setYear] = useState<any>(null);
+
+    useEffect(() => {
+        setYear(new Date().getFullYear());
+    }, []);
+
+    return <>{year ?? "..."}</>;
 }

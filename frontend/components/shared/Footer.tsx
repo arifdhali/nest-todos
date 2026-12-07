@@ -48,7 +48,8 @@ export default function Footer() {
                 </div>
 
                 <div className="mt-12 border-t border-gray-800 pt-6 text-center text-sm text-gray-500">
-                    © <CurrentYear /> TaskFlow. All rights reserved.
+                    {/* © <CurrentYear /> TaskFlow. All rights reserved. */}
+
                 </div>
             </div>
         </footer>

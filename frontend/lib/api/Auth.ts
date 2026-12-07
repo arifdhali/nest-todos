@@ -16,3 +16,4 @@ export const LoginApi = async (data: any) => {
     }
 
 }
+export const RegisterApi = async (data: any) => { }

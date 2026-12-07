@@ -3,18 +3,37 @@ import type { Metadata } from "next";
 
 const siteConfig = {
     name: "TaskFlow",
-    description: "Organize your tasks, manage your time, and become more productive with TaskFlow.",
+    description:
+        "Organize your tasks, manage your time, and become more productive with TaskFlow.",
     url: process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 };
 
-export function createMetadata({ title, description = siteConfig.description, path = "", }: { title: string; description?: string; path?: string; }): Metadata {
+type MetadataProps = {
+    title: string;
+    description?: string;
+    path?: string;
+    noIndex?: boolean;
+};
+
+export function createMetadata({
+    title,
+    description = siteConfig.description,
+    path = "/",
+    noIndex = false,
+}: MetadataProps): Metadata {
     return {
-        title,
+        title: `${title} | ${siteConfig.name}`,
         description,
-        metadataBase: new URL(siteConfig.url),
+
         alternates: {
             canonical: path,
         },
+
+        robots: {
+            index: !noIndex,
+            follow: !noIndex,
+        },
+
         openGraph: {
             title: `${title} | ${siteConfig.name}`,
             description,
@@ -27,10 +46,12 @@ export function createMetadata({ title, description = siteConfig.description, pa
 
 export const defaultMetadata: Metadata = {
     metadataBase: new URL(siteConfig.url),
+
     title: {
         default: siteConfig.name,
         template: `%s | ${siteConfig.name}`,
     },
+
     description: siteConfig.description,
     applicationName: siteConfig.name,
 };

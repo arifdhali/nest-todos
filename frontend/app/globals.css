@@ -1,3 +1,6 @@
+@import "../styles/_variables.scss";
+@import "../styles/_keyframe-animations.scss";
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -20,7 +23,6 @@
   --color-sidebar: var(--sidebar);
   --color-chart-5: var(--chart-5);
 
-  
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
@@ -126,9 +128,39 @@
 
   body {
     @apply bg-background text-foreground;
+    position: relative;
   }
 
   /* html {
     @apply font-sans;
   } */
+}
+
+.tiptap h1 {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.tiptap h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.tiptap h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.tiptap p {
+  margin: 0.5rem 0;
+}
+
+.tiptap ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.tiptap ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
 }

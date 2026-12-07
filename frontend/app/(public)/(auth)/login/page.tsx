@@ -27,7 +27,7 @@ export default function LoginPage() {
         }));
     }
 
-    async function handleSubmit(e: HTMLFormElement) {
+    async function handleSubmit(e: any) {
         e.preventDefault();
         setError("");
 

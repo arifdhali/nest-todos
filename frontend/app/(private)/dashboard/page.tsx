@@ -70,22 +70,13 @@ export default function DashboardPage() {
         <div className="p-8">
 
             {/* Header */}
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold text-slate-900">
-                        Dashboard
-                    </h1>
-                    <p className="mt-1 text-sm text-slate-500">
-                        Welcome back! Here's what's happening with your tasks.
-                    </p>
-                </div>
-
-                <Button className="bg-violet-600 hover:bg-violet-700">
-                    <Link href="/dashboard/todos/new">
-                        <Plus size={18} className="mr-2" />
-                        Create Task
-                    </Link>
-                </Button>
+            <div className="mb-8">
+                <h1 className="text-2xl font-bold text-slate-900">
+                    Dashboard
+                </h1>
+                <p className="mt-1 text-sm text-slate-500">
+                    Welcome back! Here's what's happening with your tasks.
+                </p>
             </div>
 
             {/* Statistics */}

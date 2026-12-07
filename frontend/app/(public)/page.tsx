@@ -91,7 +91,6 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap gap-4">
               <Button
                 size="lg"
-
                 className="bg-violet-600 hover:bg-violet-700"
                 render={<Link href="/register" />}
               >

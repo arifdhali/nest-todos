@@ -1,16 +1,13 @@
 import { IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Max } from "class-validator";
 export enum periodEnum {
-    MONTHLY = "monthly",
-    YEARLY = "yearly"
+    MONTHLY = "MONTHLY",
+    YEARLY = "YEARLY"
 }
 export class CreatePlanDto {
     @IsString()
     @IsNotEmpty()
     name: string;
 
-    @IsString()
-    @IsNotEmpty()
-    slug: string;
 
     @IsString()
     @IsOptional()
@@ -21,8 +18,11 @@ export class CreatePlanDto {
     })
     @IsPositive({ message: "Amount must be greater than 0" })
     @IsNotEmpty()
-    @Max(1000)
     amount: number;
+
+    @IsString()
+    @IsNotEmpty()
+    currency: string;
 
     @IsNumber()
     @IsNotEmpty()

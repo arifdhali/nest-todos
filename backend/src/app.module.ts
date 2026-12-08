@@ -9,6 +9,7 @@ import { TodosModule } from './todos/todos.module.js';
 import { UsersModule } from './users/users.module.js';
 import { FileMailTransport, FileTemplateEngine, MailModule } from '@nestjs/mail';
 import { join } from 'path';
+import { PlanModule } from './plan/plan.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -25,7 +26,8 @@ import { join } from 'path';
     AuthModule,
     PrismaModule,
     TodosModule,
-    UsersModule
+    UsersModule,
+    PlanModule
   ],
   controllers: [AppController,],
   providers: [AppService],

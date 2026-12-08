@@ -8,7 +8,7 @@ const URL = {
 export const LoginApi = async (data: any) => {
 
     try {
-        let response = await API.post(URL.login, data);
+        const response = await API.post(URL.login, data);
 
         return response.data;
 
@@ -20,7 +20,7 @@ export const LoginApi = async (data: any) => {
 export const RegisterApi = async (data: RegisterValues) => {
     try {
 
-        let res = await API.post(URL.register, data);
+        const res = await API.post(URL.register, data);
         console.log(res)
 
     } catch (err) {

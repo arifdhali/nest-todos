@@ -1,7 +1,7 @@
 model Subscription {
   id                     Int                @id @default(autoincrement())
   userId                 Int
-  planId                 Int
+  planId                 String
   razorpaySubscriptionId String?            @unique
   status                 SubscriptionStatus @default(CREATED)
 

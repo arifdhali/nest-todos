@@ -1,7 +1,10 @@
 import { IsBoolean, IsEnum, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Max } from "class-validator";
 export enum periodEnum {
     MONTHLY = "MONTHLY",
-    YEARLY = "YEARLY"
+    YEARLY = "YEARLY",
+    DAILY = "DAILY",
+    WEEKLY = "WEEKLY"
+
 }
 export class CreatePlanDto {
     @IsString()

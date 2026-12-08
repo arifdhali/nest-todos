@@ -10,6 +10,7 @@ import { UsersModule } from './users/users.module.js';
 import { FileMailTransport, FileTemplateEngine, MailModule } from '@nestjs/mail';
 import { join } from 'path';
 import { PlanModule } from './plan/plan.module.js';
+import { RazorpayModule } from './razorpay/razorpay.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
@@ -27,7 +28,8 @@ import { PlanModule } from './plan/plan.module.js';
     PrismaModule,
     TodosModule,
     UsersModule,
-    PlanModule
+    PlanModule,
+    RazorpayModule
   ],
   controllers: [AppController,],
   providers: [AppService],

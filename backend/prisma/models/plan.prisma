@@ -20,6 +20,8 @@ model Plan {
 }
 
 enum BillingPeriod {
-  MONTHLY
-  YEARLY
+  daily
+  weekly
+  monthly
+  yearly
 }

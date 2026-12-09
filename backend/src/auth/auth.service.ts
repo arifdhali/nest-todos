@@ -36,7 +36,7 @@ export class AuthService {
                 }
             })
             if (isUserExists) {
-                throw new UnauthorizedException("Email is already registered");
+                throw new UnauthorizedException("Email or Phone is already registered");
             }
 
             let username = await this.createUserName({ firstName: body.first_name, email: body.email });

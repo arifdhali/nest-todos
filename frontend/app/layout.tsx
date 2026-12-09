@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
 import { ReactNode } from "react";
-
+import { Toaster } from "@/components/ui/sonner"
 import { defaultMetadata } from "@/lib/seo";
 
 const poppins = Poppins({
@@ -24,6 +24,29 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
                 {children}
 
+                <Toaster
+                    position="top-center"
+                    swipeDirections={["left", "right"]}
+                    toastOptions={{
+                        classNames: {
+                            toast: "rounded-xl border shadow-lg px-4 py-3",
+                            title: "font-semibold text-sm",
+                            description: "text-sm opacity-80",
+
+                            success:
+                                "!bg-emerald-50 !border-emerald-200 !text-emerald-800 dark:!bg-emerald-950 dark:!border-emerald-800 dark:!text-emerald-200",
+
+                            error:
+                                "!bg-red-50 !border-red-200 !text-red-800 dark:!bg-red-950 dark:!border-red-800 dark:!text-red-200",
+
+                            warning:
+                                "!bg-amber-50 !border-amber-200 !text-amber-800 dark:!bg-amber-950 dark:!border-amber-800 dark:!text-amber-200",
+
+                            info:
+                                "!bg-blue-50 !border-blue-200 !text-blue-800 dark:!bg-blue-950 dark:!border-blue-800 dark:!text-blue-200",
+                        },
+                    }}
+                />
             </body>
         </html>
     );

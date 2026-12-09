@@ -36,10 +36,9 @@ export const registerSchema = z.object({
         .trim()
         .max(500, "Address is too long"),
 
-    preferences: z
-        .string()
-        .trim()
-        .max(1000, "Preferences are too long"),
+    preferences: z.object({
+        theme: z.enum(["light", "dark", "system"]),
+    }).optional()
 }).superRefine((data, ctx) => {
     if (data.phone !== "") {
         if (data.phone.length < 10) {

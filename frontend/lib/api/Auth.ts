@@ -18,12 +18,8 @@ export const LoginApi = async (data: any) => {
 
 }
 export const RegisterApi = async (data: RegisterValues) => {
-    try {
 
-        const res = await API.post(URL.register, data);
-        console.log(res)
+    const res = await API.post(URL.register, data);
+    return res.data
 
-    } catch (err) {
-        throw err;
-    }
 }

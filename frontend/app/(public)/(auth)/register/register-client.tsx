@@ -20,6 +20,16 @@ import PhoneInput from 'react-phone-number-input'
 import "react-phone-number-input/style.css";
 import moment from "moment"
 import { RegisterApi } from "@/lib/api/Auth";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select"
+import { toast } from "sonner";
+import { Spinner } from "@/components/ui/spinner"
 export default function RegisterClient() {
 
     return (
@@ -66,10 +76,14 @@ export default function RegisterClient() {
 
 function FormPanel() {
 
-
+    const themeItems = [
+        { label: "Light", value: "light" },
+        { label: "Dark", value: "dark" },
+        { label: "System", value: "system" },
+    ];
     const [open, setOpen] = useState(false)
 
-    const { handleSubmit, control, setValue, setError } = useForm<RegisterValues>({
+    const { handleSubmit, control, setValue, setError, formState, resetField } = useForm<RegisterValues>({
         resolver: zodResolver(registerSchema),
         defaultValues: {
             first_name: "",
@@ -79,7 +93,9 @@ function FormPanel() {
             country_code: "",
             phone: "",
             address: "",
-            preferences: "",
+            preferences: {
+                theme: "light",
+            },
         }
     });
 
@@ -88,11 +104,23 @@ function FormPanel() {
 
         try {
 
-            let registered = await RegisterApi(data);
-            console.log(registered)
-        } catch (err) {
-            console.log(err.response.data)
+            const registered = await RegisterApi(data);
+            if (registered.success) {
+                toast.success(registered.message);
+                resetField()
+            }
+        } catch (err: unknown) {
+            if (err?.response?.data.errors) {
+                Object.entries(err.response.data.errors).forEach(([key, msg]) => {
+                    setError(key, {
+                        type: "server",
+                        message: msg
+                    })
+                })
+            } else {
+                toast.error(err?.response.data.message);
 
+            }
         }
 
     }
@@ -191,6 +219,7 @@ function FormPanel() {
                                                 selected={field.value ? new Date(field.value) : undefined}
                                                 defaultMonth={field.value ? new Date(field.value) : undefined}
                                                 captionLayout="dropdown"
+                                                disabled={{ after: new Date() }}
                                                 onSelect={(date) => {
                                                     field.onChange(
                                                         date ? moment(date).format("YYYY-MM-DD") : null
@@ -243,21 +272,50 @@ function FormPanel() {
                                 </Field>
                             )} />
                         <Controller
-                            name="preferences"
+                            name="preferences.theme"
                             control={control}
                             render={({ field, fieldState }) => (
-                                <Field >
-                                    <FieldLabel htmlFor="preferences">Preferences</FieldLabel>
-                                    <Textarea {...field} className="bg-slate-50" />
+                                <Field>
+                                    <FieldLabel>Theme</FieldLabel>
+
+                                    <Select
+                                        items={themeItems}
+                                        value={field.value}
+                                        onValueChange={field.onChange}
+                                    >
+                                        <SelectTrigger className="w-full bg-slate-50">
+                                            <SelectValue placeholder="Select theme" />
+                                        </SelectTrigger>
+
+                                        <SelectContent>
+                                            <SelectGroup>
+                                                {themeItems.map((item) => (
+                                                    <SelectItem
+                                                        key={item.value}
+                                                        value={item.value}
+                                                    >
+                                                        {item.label}
+                                                    </SelectItem>
+                                                ))}
+                                            </SelectGroup>
+                                        </SelectContent>
+                                    </Select>
+
                                     {fieldState.error && (
-                                        <FieldError>{fieldState.error.message}</FieldError>
+                                        <FieldError>
+                                            {fieldState.error.message}
+                                        </FieldError>
                                     )}
                                 </Field>
                             )} />
                         <Button
                             type="submit"
-                            className=" w-full bg-violet-600 font-semibold text-white hover:bg-violet-700"
+                            disabled={formState.isSubmitting}
+                            className={` w-full bg-violet-600 font-semibold text-white hover:bg-violet-700 ${formState.isSubmitting ? "bg-violet-500" : ""}`}
                         >
+                            {
+                                formState.isSubmitting && <Spinner />
+                            }
                             Create Account
                         </Button>
                     </FieldGroup>

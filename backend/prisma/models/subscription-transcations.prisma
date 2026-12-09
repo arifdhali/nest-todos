@@ -1,1 +1,7 @@
+model SubscriptionsTranscations {
+    id String @id @default(uuid())
 
+    subscriptionsId Int
+
+    @@map("subscriptions_transcations")
+}

@@ -1,20 +1,18 @@
 model Plan {
-  id             String        @id @default(uuid())
+  id             String         @id @default(uuid())
   name           String
-  slug           String        @unique
+  slug           String         @unique
   description    String?
   amount         Int
-  currency       String        @default("INR")
-  interval       Int           @default(1)
+  currency       String         @default("INR")
+  interval       Int            @default(1)
   period         BillingPeriod
-  razorpayPlanId String?       @unique
+  razorpayPlanId String?        @unique
   features       Json?
-  isActive       Boolean       @default(true)
-
-  subscriptions Subscription[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  subscriptions  Subscription[]
 
   @@map("plans")
 }

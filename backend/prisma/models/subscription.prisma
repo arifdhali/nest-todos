@@ -1,28 +1,23 @@
 model Subscription {
   id                     Int                @id @default(autoincrement())
-  userId                 Int
+  userId                 Int                @unique
   planId                 String
   razorpaySubscriptionId String?            @unique
   status                 SubscriptionStatus @default(CREATED)
-
-  currentPeriodStart DateTime?
-  currentPeriodEnd   DateTime?
-  nextBillingAt      DateTime?
-  paidThrough        DateTime?
-
-  totalCount Int
-  paidCount  Int @default(0)
-
-  cancelAtPeriodEnd Boolean   @default(false)
-  cancelledAt       DateTime?
-  endedAt           DateTime?
-
-  user     Users     @relation(fields: [userId], references: [id])
-  plan     Plan      @relation(fields: [planId], references: [id])
-  payments Payment[]
-
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  nextBillingAt          DateTime?
+  paidThrough            DateTime?
+  totalCount             Int
+  paidCount              Int                @default(0)
+  cancelAtPeriodEnd      Boolean            @default(false)
+  cancelledAt            DateTime?
+  endedAt                DateTime?
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  payments               Payment[]
+  plan                   Plan               @relation(fields: [planId], references: [id])
+  user                   Users              @relation(fields: [userId], references: [id])
 
   @@index([userId, status])
   @@index([planId])

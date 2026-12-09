@@ -8,6 +8,8 @@ model SharedTodosHistory {
   todo       Todo         @relation(fields: [todo_id], references: [id])
   user       Users        @relation("todoHistory", fields: [user_id], references: [id])
 
+  @@index([todo_id], map: "shared_todos_history_todo_id_fkey")
+  @@index([user_id], map: "shared_todos_history_user_id_fkey")
   @@map("shared_todos_history")
 }
 

@@ -53,7 +53,7 @@ export class AuthService {
                     phone: body.phone,
                     country_code: body.country_code,
                     address: body.address,
-                    preferences: body.preferences as Prisma.InputJsonValue | undefined,
+                    preferences: body.preferences as Prisma.InputJsonValue,
                     password: hashedPasword
                 },
                 select: {

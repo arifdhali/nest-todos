@@ -73,7 +73,8 @@ export class AuthService {
 
             const emailData = {
                 username: registered.user_name,
-                password: randomPassword
+                password: randomPassword,
+                link: `${this.configService.getOrThrow<string>("CLIENT_URL")}/login?email=${registered.email}`
             }
 
             let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);

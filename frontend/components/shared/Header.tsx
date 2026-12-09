@@ -43,9 +43,11 @@ export default function Header() {
                     <Button>
                         <Link href={"/dashboard"}> Dashboard</Link>
                     </Button>
-                    <Button className=" hover:bg-violet-700">
-                        <Link href="/register">Get Started</Link>
-                    </Button>
+                    <Link href="/register">
+                        <Button className=" hover:bg-violet-700">
+                            Get Started
+                        </Button>
+                    </Link>
                 </div>
             </div>
         </header>

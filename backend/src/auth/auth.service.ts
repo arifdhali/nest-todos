@@ -13,6 +13,8 @@ import { JwtService } from '@nestjs/jwt';
 import type { SignOptions } from "jsonwebtoken";
 import { createHash, randomUUID } from 'crypto';
 import ms from 'ms';
+import { MailService } from '../mail/mail.service.js';
+import { MailTemplateService } from '../mail/mail-template.service.js';
 
 @Injectable()
 export class AuthService {
@@ -21,7 +23,10 @@ export class AuthService {
     private readonly JWT_SECRET = "JWT_SECRET";
 
     private readonly hashAlog = 'sha256';
-    constructor(private readonly prismaService: PrismaService, private readonly configService: ConfigService, private readonly jwt: JwtService) { }
+    constructor(private readonly prismaService: PrismaService, private readonly configService: ConfigService, private readonly jwt: JwtService,
+        private readonly mailService: MailService,
+        private readonly mailTemplateServices: MailTemplateService
+    ) { }
 
     async register(body: RegisterDto) {
 
@@ -66,9 +71,17 @@ export class AuthService {
                 throw new BadRequestException("Registration failed!")
             }
 
-            // sending email
+            const emailData = {
+                username: registered.user_name,
+                password: randomPassword
+            }
 
-            console.log('registered password', randomPassword)
+            let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);
+
+            // sending email
+            let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
+
+            console.log(emailSent)
 
             return {
                 message: "User registered successfully",

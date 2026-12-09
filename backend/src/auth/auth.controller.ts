@@ -25,11 +25,15 @@ export class AuthController {
     async register(@Body() body: RegisterDto): Promise<MetaResponse> {
 
 
-        let user = await this.authService.register(body);
+        try {
+            let user = await this.authService.register(body);
 
-        return {
-            message: user.message,
-            data: user.user
+            return {
+                message: user.message,
+                data: user.user
+            }
+        } catch (err) {
+            throw err;
         }
 
     }

@@ -1,6 +1,6 @@
 "use client";
 import { useForm, Controller, FieldErrors, FieldValues } from "react-hook-form"
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/popover"
 import { getCountryCallingCode } from "libphonenumber-js";
 import { Calendar } from "@/components/ui/calendar";
-import { Phone } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import { registerSchema, RegisterValues } from "@/lib/validation/register.schema";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,6 +29,7 @@ import {
 } from "@/components/ui/select"
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner"
+import { useRouter } from "next/navigation";
 export default function RegisterClient() {
 
     return (
@@ -75,15 +75,19 @@ export default function RegisterClient() {
 
 
 function FormPanel() {
-
+    const router = useRouter();
     const themeItems = [
         { label: "Light", value: "light" },
         { label: "Dark", value: "dark" },
         { label: "System", value: "system" },
     ];
     const [open, setOpen] = useState(false)
+    const [today, setToday] = useState<Date>();
 
-    const { handleSubmit, control, setValue, setError, formState, resetField } = useForm<RegisterValues>({
+    useEffect(() => {
+        setToday(new Date());
+    }, []);
+    const { handleSubmit, control, setValue, setError, formState, reset } = useForm<RegisterValues>({
         resolver: zodResolver(registerSchema),
         defaultValues: {
             first_name: "",
@@ -107,7 +111,8 @@ function FormPanel() {
             const registered = await RegisterApi(data);
             if (registered.success) {
                 toast.success(registered.message);
-                resetField()
+                reset()
+                router.push("/login")
             }
         } catch (err: unknown) {
             if (err?.response?.data.errors) {
@@ -219,7 +224,7 @@ function FormPanel() {
                                                 selected={field.value ? new Date(field.value) : undefined}
                                                 defaultMonth={field.value ? new Date(field.value) : undefined}
                                                 captionLayout="dropdown"
-                                                disabled={{ after: new Date() }}
+                                                disabled={today ? { after: today } : undefined}
                                                 onSelect={(date) => {
                                                     field.onChange(
                                                         date ? moment(date).format("YYYY-MM-DD") : null
@@ -244,8 +249,13 @@ function FormPanel() {
                                         defaultCountry="IN"
                                         countryCallingCodeEditable={false}
                                         value={field.value || ""}
-                                        onChange={field.onChange}
-                                        className="custom-phone bg-slate-50 border p-2 h-12 rounded-md"
+                                        onChange={(value) => {
+                                            const digits = value?.replace(/\D/g, "") ?? "";
+
+                                            if (digits.length <= 10) {
+                                                field.onChange(value);
+                                            }
+                                        }} className="custom-phone bg-slate-50 border p-2 h-12 rounded-md"
                                         onCountryChange={(country) => {
                                             setValue("country_code", getCountryCallingCode(country))
                                         }}

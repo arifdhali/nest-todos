@@ -8,3 +8,10 @@ export type userType = {
     username: string,
     email: string,
 }
+
+export type sendMailBodyType = {
+    to: string,
+    subject: string,
+    text?: string,
+    html?: string
+}

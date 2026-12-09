@@ -6,9 +6,10 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthGuard } from './guard/auth.guard.js';
 import { RefreshGuard } from './guard/refresh.guard.js';
+import { MailModule } from '../mail/mail.module.js';
 @Module({
   imports: [
-    PrismaModule,
+    PrismaModule, MailModule,
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],

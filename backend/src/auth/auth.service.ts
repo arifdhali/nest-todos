@@ -13,8 +13,10 @@ import { JwtService } from '@nestjs/jwt';
 import type { SignOptions } from "jsonwebtoken";
 import { createHash, randomUUID } from 'crypto';
 import ms from 'ms';
-import { MailService } from '../mail/mail.service.js';
-import { MailTemplateService } from '../mail/mail-template.service.js';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
+import { queueNameList } from '../queues/common.js';
+import { EMAIL_JOB } from '../mail/mail.constants.js';
 
 @Injectable()
 export class AuthService {
@@ -23,9 +25,12 @@ export class AuthService {
     private readonly JWT_SECRET = "JWT_SECRET";
 
     private readonly hashAlog = 'sha256';
-    constructor(private readonly prismaService: PrismaService, private readonly configService: ConfigService, private readonly jwt: JwtService,
-        private readonly mailService: MailService,
-        private readonly mailTemplateServices: MailTemplateService
+    constructor(
+        private readonly prismaService: PrismaService,
+        private readonly configService: ConfigService,
+        private readonly jwt: JwtService,
+        @InjectQueue(queueNameList.email)
+        private readonly emailQueue: Queue
     ) { }
 
     async register(body: RegisterDto) {
@@ -44,7 +49,7 @@ export class AuthService {
                 throw new UnauthorizedException("Email or Phone is already registered");
             }
 
-            let username = await this.createUserName({ firstName: body.first_name, email: body.email });
+            let username = await this.createUserName({ firstName: body.first_name });
             let randomPassword = await generatePassword(passwordMinLength);
             let hashedPasword = await bcrypt.hash(randomPassword, Number(this.configService.getOrThrow('PASSWORD_SALT')))
 
@@ -77,12 +82,22 @@ export class AuthService {
                 link: `${this.configService.getOrThrow<string>("CLIENT_URL")}/login?email=${registered.email}`
             }
 
-            let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);
+            // let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);
 
             // sending email
-            let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
+            // let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
 
-            console.log(emailSent)
+            await this.emailQueue.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
+                attempts: 5,
+                backoff: {
+                    type: "exponential",
+                    delay: 2000
+                },
+                removeOnComplete: 1000,
+                removeOnFail: false
+            });
+
+            // console.log(emailSent)
 
             return {
                 message: "User registered successfully",
@@ -98,8 +113,8 @@ export class AuthService {
         const NAME_MAX_LENGTH = 10;
         let username = "";
         let suffix = 1;
-        const { firstName, email } = data;
-        username = firstName.toLowerCase().substring(0, NAME_MAX_LENGTH / 2).concat(email.toLowerCase().substring(0, 4));
+        const { firstName } = data;
+        username = firstName.toLowerCase().substring(0, NAME_MAX_LENGTH);
 
         let usernameExits = await this.prismaService.users.findFirst({
             where: {

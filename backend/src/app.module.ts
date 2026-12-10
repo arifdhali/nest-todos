@@ -10,27 +10,19 @@ import { UsersModule } from './users/users.module.js';
 import { PlanModule } from './plan/plan.module.js';
 import { RazorpayModule } from './razorpay/razorpay.module.js';
 import { BullModule } from '@nestjs/bullmq';
+import { QueuesModule } from './queues/queues.module.js';
 import redisConfig from "./config/redis.config.js"
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [redisConfig] }),
     ScheduleModule.forRoot({ cronJobs: true }),
-    BullModule.forRootAsync({
-      inject: [ConfigService],
-      useFactory: (config: ConfigService) => ({
-        connection: {
-          host: config.getOrThrow<string>('redis.host'),
-          port: config.getOrThrow<number>('redis.port'),
-          password: config.get<string>('redis.password')
-        }
-      })
-    }),
     AuthModule,
     PrismaModule,
     TodosModule,
     UsersModule,
     PlanModule,
-    RazorpayModule
+    RazorpayModule,
+    QueuesModule
   ],
   controllers: [AppController,],
   providers: [AppService],

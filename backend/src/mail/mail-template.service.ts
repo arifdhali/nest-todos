@@ -13,8 +13,6 @@ export class MailTemplateService {
 
     async render(templateName?: string, data?: any): Promise<string> {
 
-
-
         let emailFolder = join(this.templatePath, "emails", `${templateName}.hbs`);
 
         let emailContent = await readFile(emailFolder, "utf8")

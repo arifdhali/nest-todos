@@ -7,6 +7,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthGuard } from './guard/auth.guard.js';
 import { RefreshGuard } from './guard/refresh.guard.js';
 import { MailModule } from '../mail/mail.module.js';
+import { BullModule } from '@nestjs/bullmq';
+import { queueNameList } from '../queues/common.js';
 @Module({
   imports: [
     PrismaModule, MailModule,
@@ -18,6 +20,9 @@ import { MailModule } from '../mail/mail.module.js';
           secret: config.getOrThrow<string>("JWT_SECRET"),
         }
       })
+    }),
+    BullModule.registerQueue({
+      name: queueNameList.email
     })
   ],
   providers: [AuthService, AuthGuard, RefreshGuard],

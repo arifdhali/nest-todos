@@ -6,14 +6,14 @@ import { JwtModule } from '@nestjs/jwt';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthGuard } from './guard/auth.guard.js';
 import { RefreshGuard } from './guard/refresh.guard.js';
-import { MailModule } from '../mail/mail.module.js';
 import { BullModule } from '@nestjs/bullmq';
 import { queueNameList } from '../queues/common.js';
+import { RecaptchaService } from '../recaptcha/recaptcha.service.js';
 @Module({
   imports: [
-    PrismaModule, MailModule,
+    PrismaModule,
     JwtModule.registerAsync({
-      imports: [ConfigModule],
+      // imports: [ConfigModule],
       inject: [ConfigService],
       useFactory: ((config: ConfigService) => {
         return {
@@ -21,11 +21,11 @@ import { queueNameList } from '../queues/common.js';
         }
       })
     }),
-    BullModule.registerQueue({
-      name: queueNameList.email
-    })
+    // BullModule.registerQueue({
+    //   name: queueNameList.email
+    // })
   ],
-  providers: [AuthService, AuthGuard, RefreshGuard],
+  providers: [AuthService, AuthGuard, RefreshGuard, RecaptchaService,],
   controllers: [AuthController],
   exports: [AuthGuard, RefreshGuard, JwtModule]
 })

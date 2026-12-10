@@ -38,7 +38,10 @@ export const registerSchema = z.object({
 
     preferences: z.object({
         theme: z.enum(["light", "dark", "system"]),
-    }).optional()
+    }).optional(),
+    recaptcha_token: z
+        .string()
+        .trim()
 }).superRefine((data, ctx) => {
     if (data.phone !== "") {
         if (data.phone.length < 10) {

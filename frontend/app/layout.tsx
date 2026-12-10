@@ -4,6 +4,7 @@ import "./globals.css";
 import { ReactNode } from "react";
 import { Toaster } from "@/components/ui/sonner"
 import { defaultMetadata } from "@/lib/seo";
+import Script from "next/script";
 
 const poppins = Poppins({
     subsets: ['latin'],
@@ -15,6 +16,8 @@ const poppins = Poppins({
 export const metadata: Metadata = defaultMetadata;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+    const recaptchaSitekey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY as string;
+
     return (
         <html
             lang="en"
@@ -47,6 +50,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                         },
                     }}
                 />
+
+                {
+                    recaptchaSitekey && (
+                        <Script
+                            src={`https://www.google.com/recaptcha/api.js?render=${recaptchaSitekey}`}
+                            strategy="afterInteractive"
+                        />
+                    )
+                }
             </body>
         </html>
     );

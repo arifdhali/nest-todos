@@ -42,4 +42,9 @@ export class RegisterDto {
     @IsOptional()
     @IsObject()
     preferences?: Record<string, unknown>
+
+    @IsNotEmpty()
+    @IsString()
+    recaptcha_token: string;
+
 }

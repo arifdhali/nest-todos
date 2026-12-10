@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { RegisterDto } from './dtos/register.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from './type/type.js';
@@ -17,6 +17,8 @@ import { InjectQueue } from '@nestjs/bullmq';
 import { Queue } from 'bullmq';
 import { queueNameList } from '../queues/common.js';
 import { EMAIL_JOB } from '../mail/mail.constants.js';
+import { RecaptchaService } from '../recaptcha/recaptcha.service.js';
+import { verifyCaptch, whoomUsedCaptcha } from '../recaptcha/type.js';
 
 @Injectable()
 export class AuthService {
@@ -29,13 +31,25 @@ export class AuthService {
         private readonly prismaService: PrismaService,
         private readonly configService: ConfigService,
         private readonly jwt: JwtService,
-        @InjectQueue(queueNameList.email)
-        private readonly emailQueue: Queue
+        // @InjectQueue(queueNameList.email)
+        // private readonly emailQueue: Queue
+        private readonly recaptcha: RecaptchaService
     ) { }
 
     async register(body: RegisterDto) {
 
         try {
+            let recaptchaPayload: verifyCaptch = {
+                token: body.recaptcha_token,
+                action: whoomUsedCaptcha.register
+            }
+            let recaptchResult = await this.recaptcha.verify(recaptchaPayload)
+
+            // recaptcha 
+            if (!recaptchResult) {
+                throw new ServiceUnavailableException("Recaptcha validation failed")
+            }
+
             const isUserExists = await this.prismaService.users.findFirst({
                 where: {
 
@@ -87,17 +101,15 @@ export class AuthService {
             // sending email
             // let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
 
-            await this.emailQueue.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
-                attempts: 5,
-                backoff: {
-                    type: "exponential",
-                    delay: 2000
-                },
-                removeOnComplete: 1000,
-                removeOnFail: false
-            });
-
-            // console.log(emailSent)
+            // await this.emailQueue.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
+            //     attempts: 5,
+            //     backoff: {
+            //         type: "exponential",
+            //         delay: 2000
+            //     },
+            //     removeOnComplete: 1000,
+            //     removeOnFail: false
+            // });
 
             return {
                 message: "User registered successfully",

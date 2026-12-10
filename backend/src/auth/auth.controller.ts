@@ -24,10 +24,8 @@ export class AuthController {
     @Post("register")
     async register(@Body() body: RegisterDto): Promise<MetaResponse> {
 
-
         try {
             let user = await this.authService.register(body);
-
             return {
                 message: user.message,
                 data: user.user

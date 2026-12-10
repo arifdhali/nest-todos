@@ -29,6 +29,7 @@ import {
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner"
 import { useRouter } from "next/navigation";
+import { executeRecaptcha } from "@/lib/recaptch";
 export default function RegisterClient() {
     const router = useRouter();
     const themeItems = [
@@ -55,6 +56,7 @@ export default function RegisterClient() {
             preferences: {
                 theme: "light",
             },
+            recaptcha_token: ""
         }
     });
 
@@ -62,8 +64,13 @@ export default function RegisterClient() {
     const registerSubmit = async (data: RegisterValues) => {
 
         try {
+            const recaptchaToken = await executeRecaptcha("register");
+            const payload = {
+                ...data,
+                recaptcha_token: recaptchaToken
 
-            const registered = await RegisterApi(data);
+            }
+            const registered = await RegisterApi(payload);
             if (registered.success) {
                 toast.success(registered.message);
                 reset()

@@ -14,5 +14,6 @@ export type GoogleRecaptchaResponse = {
 
 export const whoomUsedCaptcha = {
     register: "register",
+    login: "login"
 
 }

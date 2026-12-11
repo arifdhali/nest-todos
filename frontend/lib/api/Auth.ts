@@ -1,3 +1,4 @@
+import { LoginValues } from "../validation/login.schema";
 import { RegisterValues } from "../validation/register.schema";
 import API from "./API"
 const URL = {
@@ -5,16 +6,11 @@ const URL = {
     register: "auth/register",
     forgot_password: "/forgot-password"
 }
-export const LoginApi = async (data: any) => {
+export const LoginApi = async (data: LoginValues) => {
 
-    try {
-        const response = await API.post(URL.login, data);
+    const response = await API.post(URL.login, data);
 
-        return response.data;
-
-    } catch (err) {
-
-    }
+    return response.data;
 
 }
 export const RegisterApi = async (data: RegisterValues) => {

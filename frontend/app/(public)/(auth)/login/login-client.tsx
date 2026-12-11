@@ -4,22 +4,26 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from '@/component
 import { Input } from '@/components/ui/input';
 
 import { Spinner } from '@/components/ui/spinner';
+import { LoginApi } from '@/lib/api/Auth';
+import { executeRecaptcha } from '@/lib/recaptch';
 import { loginSchema, LoginValues } from '@/lib/validation/login.schema';
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Eye, EyeClosed, EyeOff } from 'lucide-react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 const LoginClient = () => {
+    const router = useRouter();
     const searchParams = useSearchParams();
     const [showPass, setShowPass] = useState(false);
 
     const email = searchParams.get("email");
 
-    const { handleSubmit, control, formState, setError } = useForm<LoginValues>({
+    const { handleSubmit, control, formState, setError, reset } = useForm<LoginValues>({
         resolver: zodResolver(loginSchema),
         defaultValues: {
             email: email ? email : "",
@@ -27,7 +31,38 @@ const LoginClient = () => {
         }
 
     });
-    const loginSubmit = () => { }
+    const loginSubmit = async (data: LoginValues) => {
+
+        try {
+
+
+            const recaptchaToken = await executeRecaptcha("login");
+            const payload = {
+                ...data,
+                recaptcha_token: recaptchaToken
+
+            }
+            const loginResponse = await LoginApi(payload);
+            if (loginResponse.success) {
+                toast.success(loginResponse.message);
+                reset();
+                router.push("/dashboard")
+            }
+        } catch (err) {
+
+            const message: string = err.response.data.message;
+            if (err?.response.data.errors) {
+                Object.entries(err.response.data.errors).forEach(([key, msg]) => {
+                    setError(key, {
+                        type: "server",
+                        message: msg
+                    })
+                })
+            } else {
+                toast.error(message)
+            }
+        }
+    }
 
 
     return (
@@ -75,12 +110,12 @@ const LoginClient = () => {
                                     <button onClick={() => setShowPass(!showPass)} type="button" className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                                         {showPass ? <EyeOff /> : <Eye />}
                                     </button>
-                                    <Link href="/forgot-password"
-                                        className="text-xs font-medium text-violet-600 hover:underline">
-                                        Forgot password?
-                                    </Link>
                                 </div>
                                 <FieldError errors={fieldState.error ? [fieldState.error] : []} />
+                                <Link href="/forgot-password"
+                                    className="text-xs font-medium text-violet-600 hover:underline">
+                                    Forgot password?
+                                </Link>
                             </Field>
                         )}
                     />

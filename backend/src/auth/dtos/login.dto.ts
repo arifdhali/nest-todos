@@ -13,4 +13,8 @@ export class LoginDto {
         message: `Password must be at-least ${passwordMinLength}.`
     })
     password: string;
+
+    @IsNotEmpty()
+    @IsString()
+    recaptcha_token: string;
 }

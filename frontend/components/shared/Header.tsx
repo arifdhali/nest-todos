@@ -37,9 +37,9 @@ export default function Header() {
                 </nav>
 
                 <div className="flex items-center gap-3">
-                    <Button variant="ghost" >
-                        <Link href="/login">Login</Link>
-                    </Button>
+                    <Link href="/login">
+                        <Button variant="ghost" >Login</Button>
+                    </Link>
                     <Button>
                         <Link href={"/dashboard"}> Dashboard</Link>
                     </Button>

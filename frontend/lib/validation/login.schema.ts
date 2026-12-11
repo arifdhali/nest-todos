@@ -10,7 +10,8 @@ export const loginSchema = z.object({
         .email("Please enter a valid email address"),
     password: z
         .string()
-        .min(passwordMinLength)
+        .min(passwordMinLength, `Password must be greater than ${passwordMinLength}`)
+
 
 
 })

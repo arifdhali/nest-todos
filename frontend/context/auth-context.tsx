@@ -5,7 +5,7 @@ import { createContext, ReactNode, useContext, useState } from "react";
 
 
 type AuthContextType = {
-    user: User;
+    user: User | null;
     setUser: (user: User | null) => void;
     theme: string;
     setTheme: (preferences: string) => void;

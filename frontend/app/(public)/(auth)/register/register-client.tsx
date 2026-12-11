@@ -31,6 +31,8 @@ import { Spinner } from "@/components/ui/spinner"
 import { useRouter } from "next/navigation";
 import { executeRecaptcha } from "@/lib/recaptch";
 export default function RegisterClient() {
+
+
     const router = useRouter();
     const themeItems = [
         { label: "Light", value: "light" },

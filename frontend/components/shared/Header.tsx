@@ -1,7 +1,8 @@
-
-import { CheckSquare } from "lucide-react";
+"use client"
+import { CheckSquare, UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
+import { useAuth } from "@/context/auth-context";
 
 const navLinks = [
     { label: "Home", href: "/" },
@@ -12,6 +13,8 @@ const navLinks = [
 
 
 export default function Header() {
+    const { user } = useAuth();
+
     return (
         <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur">
             <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
@@ -37,17 +40,30 @@ export default function Header() {
                 </nav>
 
                 <div className="flex items-center gap-3">
-                    <Link href="/login">
-                        <Button variant="ghost" >Login</Button>
-                    </Link>
+
+                    {
+                        !user ? (
+                            <Link href="/login">
+                                <Button variant="ghost" >Login</Button>
+                            </Link>
+                        ) : (
+                            <Button variant={"outline"} size={"lg"} className={"rounded-full"} >
+                                <UserIcon />
+                            </Button>
+                        )
+                    }
                     <Button>
                         <Link href={"/dashboard"}> Dashboard</Link>
                     </Button>
-                    <Link href="/register">
-                        <Button className=" hover:bg-violet-700">
-                            Get Started
-                        </Button>
-                    </Link>
+                    {
+                        !user && (
+                            <Link href="/register">
+                                <Button className=" hover:bg-violet-700">
+                                    Get Started
+                                </Button>
+                            </Link>
+                        )
+                    }
                 </div>
             </div>
         </header>

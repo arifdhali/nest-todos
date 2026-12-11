@@ -36,7 +36,7 @@ export default function Sidebar() {
         <aside className="fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r bg-white px-5 py-6">
 
             {/* Logo */}
-            <Link href="/dashboard" className="mb-10 flex items-center gap-3">
+            <Link href="/" className="mb-10 flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-600 text-white">
                     <CheckCircle2 size={22} />
                 </div>

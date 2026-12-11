@@ -4,6 +4,7 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from '@/component
 import { Input } from '@/components/ui/input';
 
 import { Spinner } from '@/components/ui/spinner';
+import { useAuth } from '@/context/auth-context';
 import { LoginApi } from '@/lib/api/Auth';
 import { executeRecaptcha } from '@/lib/recaptch';
 import { loginSchema, LoginValues } from '@/lib/validation/login.schema';
@@ -17,6 +18,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 const LoginClient = () => {
+
+
     const router = useRouter();
     const searchParams = useSearchParams();
     const [showPass, setShowPass] = useState(false);

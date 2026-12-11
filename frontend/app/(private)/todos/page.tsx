@@ -189,6 +189,7 @@ export default function TodosPage() {
                                     className="grid grid-cols-[1fr_200px_auto]  items-center justify-between gap-4 p-5 transition hover:bg-slate-50"
                                 >
                                     <div className="min-w-0 flex-1">
+
                                         <div className="flex flex-wrap items-center gap-3">
                                             <h3 className="font-semibold">{todo.title}</h3>
                                             <Badge

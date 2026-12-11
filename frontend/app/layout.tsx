@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Poppins } from "next/font/google";
 import "./globals.css";
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner"
 import { defaultMetadata } from "@/lib/seo";
 import Script from "next/script";
+import { FullScreenLoader } from "@/components/fullScreenLoader";
 
 const poppins = Poppins({
     subsets: ['latin'],
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
             <body className="min-h-full flex flex-col">
 
-                {children}
+                <Suspense fallback={<FullScreenLoader />}>
+                    {children}
+                </Suspense>
 
                 <Toaster
                     position="top-center"

@@ -9,6 +9,7 @@ import { RefreshGuard } from './guard/refresh.guard.js';
 import { BullModule } from '@nestjs/bullmq';
 import { queueNameList } from '../queues/common.js';
 import { RecaptchaService } from '../recaptcha/recaptcha.service.js';
+import { ThrottlerModule } from "@nestjs/throttler";
 @Module({
   imports: [
     PrismaModule,
@@ -24,6 +25,15 @@ import { RecaptchaService } from '../recaptcha/recaptcha.service.js';
     // BullModule.registerQueue({
     //   name: queueNameList.email
     // })
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          ttl: 5000,
+          limit: 10
+        }
+      ],
+
+    })
   ],
   providers: [AuthService, AuthGuard, RefreshGuard, RecaptchaService,],
   controllers: [AuthController],

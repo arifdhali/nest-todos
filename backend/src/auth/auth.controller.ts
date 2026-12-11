@@ -10,8 +10,11 @@ import { CurrentUser } from '../common/decorator/current-user.decorator.js';
 
 import { RefreshGuard } from './guard/refresh.guard.js';
 import type { userType } from '../common/constant/constant.js';
+import { SkipThrottle, ThrottlerGuard } from '@nestjs/throttler';
+import { AuthGuard } from './guard/auth.guard.js';
 
 
+@UseGuards(ThrottlerGuard)
 @Controller('auth')
 export class AuthController {
 
@@ -20,6 +23,21 @@ export class AuthController {
     private readonly cookiesStorePath: string = "/api/auth";
 
     constructor(private readonly authService: AuthService, private readonly configService: ConfigService) { }
+
+    @UseGuards(AuthGuard)
+    @SkipThrottle({ default: true })
+    @Get("me")
+    async me(@CurrentUser() user: userType): Promise<MetaResponse> {
+        try {
+            let userInfo = await this.authService.me(user);
+            return {
+                message: "user retrived",
+                data: userInfo
+            }
+        } catch (err) {
+            throw err;
+        }
+    }
 
     @Post("register")
     async register(@Body() body: RegisterDto): Promise<MetaResponse> {
@@ -40,12 +58,24 @@ export class AuthController {
 
 
         let loggedIn = await this.authService.login(body);
-        let JWT_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
-        let expires = ms(JWT_EXPIRES as StringValue);
+
+        let JWT_REFRESH_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
+        let JWT_ACCESS_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
+
+        let expires = ms(JWT_REFRESH_EXPIRES as StringValue);
+        let expiresAccessToken = ms(JWT_ACCESS_EXPIRES as StringValue);
 
         if (!loggedIn.refresh_token) {
             throw new NotFoundException("Refresh token not recieved")
         }
+
+        res.cookie('access_token', loggedIn.login_token, {
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            httpOnly: true,
+            path: "/",
+            maxAge: expiresAccessToken
+        })
 
         res.cookie(this.refreshTokenKEY, loggedIn.refresh_token, {
             sameSite: "lax",
@@ -54,10 +84,10 @@ export class AuthController {
             path: this.cookiesStorePath,
             maxAge: expires
         })
-        console.log('Refresh Token', loggedIn.refresh_token)
+        // console.log('Refresh Token', loggedIn.refresh_token)
         return {
             message: "Login successfull",
-            data: { token: loggedIn.login_token }
+            data: null
         }
     }
 
@@ -91,6 +121,7 @@ export class AuthController {
 
     }
 
+    @SkipThrottle({ default: true })
     @Get("logout")
     @UseGuards(RefreshGuard)
     async logout(@CurrentUser() user: userType, @Res({ passthrough: true }) res: Response): Promise<MetaResponse> {

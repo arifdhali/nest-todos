@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import LoginClient from "./login-client";
 import Link from "next/link";
+import { FullScreenLoader } from "@/components/fullScreenLoader";
 
 export default function LoginPage() {
 
@@ -23,7 +24,7 @@ export default function LoginPage() {
 
             <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
 
-                <Suspense fallback={"Loading..."}>
+                <Suspense fallback={<FullScreenLoader />}>
                     <LoginClient />
                 </Suspense>
 

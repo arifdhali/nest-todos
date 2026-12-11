@@ -6,6 +6,7 @@ import {
   HttpException,
   HttpStatus,
 } from "@nestjs/common";
+import { ThrottlerException } from "@nestjs/throttler";
 import { Response } from "express";
 
 @Catch()
@@ -36,13 +37,14 @@ export class GlobalFiltersFilter implements ExceptionFilter {
       } else if (typeof body.error === "string") {
         message = body.error;
       }
-
-
       if (typeof body.errors == "object") {
         errors = body.errors as Record<string, string>
       }
-
     }
+    // else if (exception instanceof ThrottlerException) {
+    //   message = exceptionResponse.toString()
+    // }
+
 
     if (exception instanceof Error) {
       console.error("Stack trace:", exception.stack);

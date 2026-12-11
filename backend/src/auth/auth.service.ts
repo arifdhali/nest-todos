@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { RegisterDto } from './dtos/register.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from './type/type.js';
@@ -35,6 +35,33 @@ export class AuthService {
         // private readonly emailQueue: Queue
         private readonly recaptcha: RecaptchaService
     ) { }
+
+    async me(user: userType) {
+
+        try {
+
+            let userExits = await this.prismaService.users.findUnique({
+                where: {
+                    id: user.sub,
+                    status: true
+                },
+                select: {
+                    id: true,
+                    first_name: true,
+                    preferences: true,
+                    status: true
+                }
+            })
+            if (!userExits) {
+                throw new NotFoundException("No user exits")
+            }
+            return userExits;
+
+        } catch (err) {
+            throw err;
+        }
+
+    }
 
     async register(body: RegisterDto) {
 
@@ -89,7 +116,7 @@ export class AuthService {
             if (!registered) {
                 throw new BadRequestException("Registration failed!")
             }
-
+            console.log(randomPassword)
             const emailData = {
                 username: registered.user_name,
                 password: randomPassword,

@@ -4,7 +4,6 @@ import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from '@/component
 import { Input } from '@/components/ui/input';
 
 import { Spinner } from '@/components/ui/spinner';
-import { useAuth } from '@/context/auth-context';
 import { LoginApi } from '@/lib/api/Auth';
 import { executeRecaptcha } from '@/lib/recaptch';
 import { loginSchema, LoginValues } from '@/lib/validation/login.schema';
@@ -46,16 +45,18 @@ const LoginClient = () => {
 
             }
             const loginResponse = await LoginApi(payload);
+
             if (loginResponse.success) {
                 toast.success(loginResponse.message);
                 reset();
                 router.push("/dashboard")
             }
         } catch (err) {
+            console.log(err)
 
-            const message: string = err.response.data.message;
-            if (err?.response.data.errors) {
-                Object.entries(err.response.data.errors).forEach(([key, msg]) => {
+            const message: string = err && err.response?.data.message;
+            if (err.response?.data.errors) {
+                Object.entries(err.response?.data.errors).forEach(([key, msg]) => {
                     setError(key, {
                         type: "server",
                         message: msg

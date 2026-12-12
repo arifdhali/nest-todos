@@ -1,6 +1,6 @@
 import { FullScreenLoader } from "@/components/fullScreenLoader";
 import getCurrentUser from "@/lib/get-current-user";
-import { createMetadata } from "@/lib/seo";
+import { createMetadata, defaultMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Script from "next/script";
@@ -8,10 +8,6 @@ import { ReactNode, Suspense } from "react";
 
 
 
-export const metadata: Metadata = createMetadata({
-    title: "Authentication",
-    description: "Manage your TaskFlow account.",
-});
 
 export default async function AuthLayout({ children }: { children: ReactNode }) {
     const recaptchaSitekey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY as string;

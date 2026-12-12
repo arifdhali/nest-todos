@@ -2,6 +2,12 @@ import { Suspense } from "react";
 import LoginClient from "./login-client";
 import Link from "next/link";
 import { FullScreenLoader } from "@/components/fullScreenLoader";
+import { Metadata } from "next";
+import { createMetadata } from "@/lib/seo";
+export const metadata: Metadata = createMetadata({
+    title: "Login",
+    description: "Manage your TaskFlow account.",
+});
 
 export default function LoginPage() {
 

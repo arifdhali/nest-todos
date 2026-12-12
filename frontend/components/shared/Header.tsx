@@ -43,27 +43,29 @@ export default function Header() {
 
                     {
                         !user ? (
-                            <Link href="/login">
-                                <Button variant="ghost" >Login</Button>
-                            </Link>
+                            <>
+                                <Link href="/login">
+                                    <Button variant="ghost" >Login</Button>
+                                </Link>
+                                <Link href="/register">
+                                    <Button className=" hover:bg-violet-700">
+                                        Get Started
+                                    </Button>
+                                </Link>
+                            </>
                         ) : (
-                            <Button variant={"outline"} size={"lg"} className={"rounded-full"} >
-                                <UserIcon />
-                            </Button>
-                        )
-                    }
-                    <Button>
-                        <Link href={"/dashboard"}> Dashboard</Link>
-                    </Button>
-                    {
-                        !user && (
-                            <Link href="/register">
-                                <Button className=" hover:bg-violet-700">
-                                    Get Started
+                            <>
+                                <Button variant={"outline"} size={"lg"} className={"rounded-full"} >
+                                    <UserIcon />
                                 </Button>
-                            </Link>
+                                <Button>
+                                    <Link href={"/dashboard"}> Dashboard</Link>
+                                </Button>
+                            </>
                         )
                     }
+
+
                 </div>
             </div>
         </header>

@@ -5,8 +5,8 @@ import { ResponseInterceptor } from './common/interceptor/response.interceptor.j
 import { GlobalFiltersFilter } from './common/filters/global-filters.filter.js';
 import cookieParser from 'cookie-parser';
 let port = process.env.SERVER_PORT;
+const SERVER_HOST = process.env.SERVER_HOST
 async function bootstrap() {
-
 
   try {
     const app = await NestFactory.create(AppModule);
@@ -14,6 +14,7 @@ async function bootstrap() {
     app.enableCors({
       origin: [
         'http://localhost:3000',
+        'http://10.252.29.31:3000',
         'http://192.168.0.95:3000'
       ],
       methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
@@ -43,8 +44,8 @@ async function bootstrap() {
     app.enableShutdownHooks()
     app.useGlobalInterceptors(new ResponseInterceptor())
     app.useGlobalFilters(new GlobalFiltersFilter())
-    await app.listen(port ?? 3000);
-    console.log(`Application listening in port: http://localhost:${port}`);
+    await app.listen(port ?? 3000, SERVER_HOST as string);
+    console.log(`Application listening in port: http://${SERVER_HOST}:${port}`);
   } catch (error) {
     console.log('Applications bootstrap error', error)
     process.exit(1)

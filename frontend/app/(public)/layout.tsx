@@ -27,9 +27,9 @@ async function AuthenticatedLayout({ children }: { children: ReactNode }) {
 
   const user: User = await getCurrentUser();
 
-  if (!user) {
-    redirect("/login")
-  }
+  // if (!user) {
+  //   redirect("/login")
+  // }
 
   return (
     <AuthProvider initialUser={user}>

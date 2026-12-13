@@ -22,8 +22,9 @@ export class EmailProcessor extends WorkerHost {
 
         switch (job.name) {
             case EMAIL_JOB.WELCOME_WITH_PASS:
-                // let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);
-                // let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
+                const { forHtml, mail } = job.data;
+                let htmlTemplate = await this.mailTemplateServices.render('welcome', forHtml);
+                let emailSent = this.mailService.sendMail({ to: mail.email, subject: mail.subject, text: mail.text, html: htmlTemplate });
                 break;
 
             default:

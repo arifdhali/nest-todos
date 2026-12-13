@@ -22,9 +22,9 @@ import { ThrottlerModule } from "@nestjs/throttler";
         }
       })
     }),
-    // BullModule.registerQueue({
-    //   name: queueNameList.email
-    // })
+    BullModule.registerQueue({
+      name: queueNameList.email
+    }),
     ThrottlerModule.forRoot({
       throttlers: [
         {

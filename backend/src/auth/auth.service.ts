@@ -31,8 +31,8 @@ export class AuthService {
         private readonly prismaService: PrismaService,
         private readonly configService: ConfigService,
         private readonly jwt: JwtService,
-        // @InjectQueue(queueNameList.email)
-        // private readonly emailQueue: Queue
+        @InjectQueue(queueNameList.email)
+        private readonly emailQueue: Queue,
         private readonly recaptcha: RecaptchaService
     ) { }
 
@@ -118,9 +118,16 @@ export class AuthService {
             }
             console.log(randomPassword)
             const emailData = {
-                username: registered.user_name,
-                password: randomPassword,
-                link: `${this.configService.getOrThrow<string>("CLIENT_URL")}/login?email=${registered.email}`
+                forHtml: {
+                    username: registered.user_name,
+                    password: randomPassword,
+                    link: `${this.configService.getOrThrow<string>("CLIENT_URL")}/login?email=${registered.email}`,
+                },
+                mail: {
+                    email: registered.email,
+                    subject: "Welcome to TaskFlow",
+                    text: ""
+                }
             }
 
             // let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);
@@ -128,15 +135,15 @@ export class AuthService {
             // sending email
             // let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
 
-            // await this.emailQueue.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
-            //     attempts: 5,
-            //     backoff: {
-            //         type: "exponential",
-            //         delay: 2000
-            //     },
-            //     removeOnComplete: 1000,
-            //     removeOnFail: false
-            // });
+            await this.emailQueue.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
+                attempts: 5,
+                backoff: {
+                    type: "exponential",
+                    delay: 2000
+                },
+                removeOnComplete: 1000,
+                removeOnFail: false
+            });
 
             return {
                 message: "User registered successfully",

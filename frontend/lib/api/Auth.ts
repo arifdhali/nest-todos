@@ -4,7 +4,8 @@ import API from "./API"
 const URL = {
     login: "/auth/login",
     register: "auth/register",
-    forgot_password: "/forgot-password"
+    forgot_password: "/forgot-password",
+    logout: "/auth/logout"
 }
 export const LoginApi = async (data: LoginValues) => {
 
@@ -18,4 +19,9 @@ export const RegisterApi = async (data: RegisterValues) => {
     const res = await API.post(URL.register, data);
     return res.data
 
+}
+
+export const LogoutAPI = async () => {
+    const res = await API.get(URL.logout);
+    return res.data;
 }

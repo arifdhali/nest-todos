@@ -1,4 +1,4 @@
-import { BadGatewayException, Body, Controller, Get, NotFoundException, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { All, BadGatewayException, Body, Controller, Get, NotFoundException, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { RegisterDto } from './dtos/register.dto.js';
 import { MetaResponse } from '../common/interceptor/response.interceptor.js';
 import { AuthService } from './auth.service.js';
@@ -60,7 +60,7 @@ export class AuthController {
         let loggedIn = await this.authService.login(body);
 
         let JWT_REFRESH_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
-        let JWT_ACCESS_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
+        let JWT_ACCESS_EXPIRES = this.configService.getOrThrow<string>('JWT_LOGIN_EXPIRES');
 
         let expires = ms(JWT_REFRESH_EXPIRES as StringValue);
         let expiresAccessToken = ms(JWT_ACCESS_EXPIRES as StringValue);
@@ -122,11 +122,19 @@ export class AuthController {
     }
 
     @SkipThrottle({ default: true })
-    @Get("logout")
+    @All("logout")
     @UseGuards(RefreshGuard)
     async logout(@CurrentUser() user: userType, @Res({ passthrough: true }) res: Response): Promise<MetaResponse> {
 
         await this.authService.logout(user);
+
+
+        res.clearCookie('access_token', {
+            sameSite: 'lax',
+            secure: process.env.NODE_ENV === 'production',
+            httpOnly: true,
+            path: "/",
+        });
 
         res.clearCookie(this.refreshTokenKEY, {
             sameSite: 'lax',

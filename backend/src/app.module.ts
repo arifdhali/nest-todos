@@ -16,6 +16,7 @@ import { MailModule } from './mail/mail.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, load: [redisConfig] }),
+    ...(process.env.ENABLE_QUEUES == 'true' ? [QueuesModule] : []),
     ScheduleModule.forRoot({ cronJobs: true }),
     AuthModule,
     PrismaModule,
@@ -25,7 +26,7 @@ import { MailModule } from './mail/mail.module.js';
     RazorpayModule,
     RecaptchaModule,
     MailModule,
-    QueuesModule
+
   ],
   controllers: [AppController,],
   providers: [AppService],

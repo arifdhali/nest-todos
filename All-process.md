@@ -3,6 +3,7 @@ Understood. You don't want to learn only TLS. You want to understand the deeper 
 Let's build this as a complete advanced engineering learning track, using your Express.js, Sequelize, MySQL, PostgreSQL and NestJS experience.
 Advanced backend engineering: what most developers don't know
 I'll organize this into 15 areas. Each area goes beyond knowing which API to call: we'll explore what happens internally, why it works, where it breaks, and how production systems handle it.
+
 1. Networking and communication
 Foundation
 Topic	What we'll understand internally
@@ -46,6 +47,7 @@ Streams and backpressure	Processing large data without exhausting memory
 - System resource limits.
 - PM2 process management.
 - Why a process can be alive but unable to serve requests.
+
 4. Database internals
 Critical for backend engineers
 Topic	Deep understanding
@@ -87,6 +89,7 @@ Senior-level engineering
 - Bulkheads.
 - Service discovery.
 - Clock synchronization and clock drift.
+
 6. Caching and Redis
 - How caching works internally.
 - Cache-aside, write-through and write-behind.
@@ -104,6 +107,7 @@ Senior-level engineering
 - Atomic operations and Lua scripts.
 - Why Redis is fast.
 - When Redis is the wrong solution.
+
 7. Queues and background processing
 - What actually happens when a message enters a queue?
 - Producer vs consumer.
@@ -121,6 +125,7 @@ Senior-level engineering
 - Inbox pattern.
 - Event-driven architecture.
 - Kafka vs RabbitMQ vs BullMQ.
+
 8. Security internals
 - TLS and mTLS.
 - Authentication vs authorization.
@@ -139,6 +144,7 @@ Senior-level engineering
 - API key security.
 - Public/private key cryptography.
 - Encryption at rest vs encryption in transit.
+
 9. API and application architecture
 - REST internals and HTTP semantics.
 - Idempotent HTTP methods.
@@ -156,6 +162,7 @@ Senior-level engineering
 - File upload architecture.
 - Large file streaming.
 - API gateway.
+
 10. Performance engineering
 - CPU-bound vs I/O-bound tasks.
 - Latency vs throughput.
@@ -172,6 +179,7 @@ Senior-level engineering
 - Compression.
 - CDN.
 - Response streaming.
+
 11. Production deployment and infrastructure
 - Linux server architecture.
 - Nginx internals.
@@ -188,6 +196,7 @@ Senior-level engineering
 - Domain and DNS configuration.
 - HTTPS certificate renewal.
 - VPS monitoring.
+
 12. Observability and debugging
 - Structured logging.
 - Correlation IDs.
@@ -202,6 +211,7 @@ Senior-level engineering
 - Heap snapshots.
 - Production debugging.
 - Alerting and incident response.
+
 13. File systems and storage
 - How files are stored on disk.
 - RAM vs disk.
@@ -216,6 +226,7 @@ Senior-level engineering
 - Presigned URLs.
 - CDN and object storage integration.
 - Backup and recovery.
+
 14. Real-world failure scenarios
 This is where we'll connect everything.
 
@@ -231,6 +242,7 @@ For example:
 9. A server receives a huge file upload.
 10. Two services update related data, but one service fails.
 For each scenario, we'll investigate the failure, reproduce it, understand the root cause, and implement a production-grade solution.
+
 15. Architecture and engineering decisions
 - How to choose between MySQL and PostgreSQL.
 - When to use Redis.

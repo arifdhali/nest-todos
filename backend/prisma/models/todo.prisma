@@ -1,16 +1,19 @@
 model Todo {
-  id          String               @id @default(uuid())
-  user_id     Int
-  subject     String
-  description String               @db.Text
-  shareable   Boolean              @default(false)
-  completed   completedState       @default(incompleted)
-  status      Boolean              @default(true)
-  created_at  DateTime             @default(now())
-  updated_at  DateTime             @default(now())
-  shareTodos  SharedTodos[]
-  history     SharedTodosHistory[]
-  user        Users                @relation(fields: [user_id], references: [id])
+  id           String         @id @default(uuid())
+  user_id      Int
+  subject      String
+  description  Json?
+  shareable    Boolean        @default(false)
+  completed    completedState @default(incompleted)
+  completed_at DateTime?
+  status       Boolean        @default(true)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @default(now())
+  priority     Int
+
+  shareTodos SharedTodos[]
+  history    SharedTodosHistory[]
+  user       Users                @relation(fields: [user_id], references: [id])
 
   @@index([user_id, created_at])
   @@index([user_id, completed])

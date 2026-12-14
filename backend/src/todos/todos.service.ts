@@ -69,7 +69,8 @@ export class TodosService {
           user_id: user.sub,
           subject: createTodoDto.subject,
           description: createTodoDto.description,
-          shareable: sharedUserIds.length >= 1
+          shareable: sharedUserIds.length >= 1,
+          priority: createTodoDto.priority,
         }
       })
 

@@ -1,39 +1,55 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { CalendarDays, Info } from "lucide-react";
+import { Info } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor";
 import UserChip from "@/components/user-chip";
+import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
+import { Controller, useForm } from "react-hook-form";
+import { AddTodoInput, AddTodoValues } from "@/lib/validation/todo.schema";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import API from "@/lib/api/API";
 
 export default function AddTodoPage() {
 
+    const { control, handleSubmit } = useForm<AddTodoInput, unknown, AddTodoValues>({
+        defaultValues: {
+            subject: "",
+            description: {
+                type: "doc",
+                content: []
+            },
+            shared_with: [],
+            priority: 1
+        }
+    });
 
+    const AddTodoSubmitForm = async (data: AddTodoValues) => {
+        console.log(data)
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-
-
-    };
-
+        try {
+            let response = await API.post(`todos/create`, data);
+            console.log(response)
+        } catch (err) {
+            console.log(err)
+        }
+    }
+    const users = [
+        { id: 1, name: "Arif" },
+        { id: 2, name: "Rahul" },
+        { id: 3, name: "John" },
+    ];
     return (
         <div className="p-8">
 
@@ -50,133 +66,181 @@ export default function AddTodoPage() {
             {/* Form */}
             <Card className="  border shadow-sm">
                 <CardContent className="p-6 sm:p-8">
-                    <form onSubmit={handleSubmit} className="space-y-6">
+                    <form noValidate onSubmit={handleSubmit(AddTodoSubmitForm)} className="space-y-6">
 
-                        {/* Title */}
-                        <div className="space-y-2">
-                            <Label htmlFor="title">Task Title<span className="text-red-600">*</span></Label>
+                        <FieldSet className="space-y-5">
+                            <FieldGroup>
 
-                            <Input
-                                id="title"
-                                placeholder="e.g. Complete dashboard UI"
+                                <Controller
+                                    name="subject"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <Field>
+                                            <FieldLabel>Task Title <span className="text-red-600">*</span></FieldLabel>
+                                            <Input
+                                                {...field}
+                                                id="subject"
+                                                placeholder="e.g. Complete dashboard UI"
 
-                                required
-                            />
-                        </div>
+                                                required
+                                            />
+                                            <FieldError errors={fieldState.error ? [fieldState.error] : []} />
 
-                        {/* Description */}
-                        <div className="space-y-2">
-                            <Label htmlFor="description">Description<span className="text-red-600">*</span></Label>
+                                        </Field>
+                                    )}
+                                />
+                                <Controller
+                                    name="description"
+                                    control={control}
 
-                            <Suspense fallback="Loading editor...">
-                                <SimpleEditor />
-                            </Suspense>
-                        </div>
+                                    render={({ field, fieldState }) => (
 
-                        {/* Priority and Status */}
-                        <div className="grid gap-5 sm:grid-cols-2">
+                                        <Field>
+                                            <FieldLabel>Description</FieldLabel>
+                                            <Suspense fallback="Loading editor...">
+                                                <SimpleEditor onChange={field.onChange} />
+                                            </Suspense>
+                                            <FieldError errors={fieldState.error ? [fieldState.error] : []} />
 
-                            <div className="space-y-2 w-full">
-                                <Label>Priority</Label>
+                                        </Field>
+                                    )}
 
-                                <Select
-                                    value={"Low"}
+                                />
+                                <Controller
+                                    name="priority"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <Field>
+                                            <FieldLabel>Priority <span className="text-red-600">*</span></FieldLabel>
+                                            <Input
+                                                {...field}
+                                                id="title"
+                                                placeholder=""
+                                                required
+                                            />
+                                            <FieldError errors={fieldState.error ? [fieldState.error] : []} />
+                                        </Field>
+                                    )}
+                                />
 
-                                >
-                                    <SelectTrigger className={"w-full"}>
-                                        <SelectValue />
-                                    </SelectTrigger>
+                                <Controller
+                                    name="shared_with"
+                                    control={control}
+                                    render={({ field, fieldState }) => {
+                                        const selectedUsers = field.value ?? [];
 
-                                    <SelectContent >
-                                        <SelectItem value="Low">Low</SelectItem>
-                                        <SelectItem value="Medium">Medium</SelectItem>
-                                        <SelectItem value="High">High</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                                        const handleAddUser = (id: number) => {
+                                            if (selectedUsers.some((user) => user.id === id)) {
+                                                return;
+                                            }
 
-                            <div className="space-y-2">
-                                <Label>Status</Label>
+                                            field.onChange([
+                                                ...selectedUsers,
+                                                {
+                                                    id,
+                                                    read: true,
+                                                    write: false,
+                                                },
+                                            ]);
+                                        };
 
-                                <Select
+                                        const handleRemoveUser = (id: number) => {
+                                            field.onChange(
+                                                selectedUsers.filter((user) => user.id !== id)
+                                            );
+                                        };
 
-                                >
-                                    <SelectTrigger className={"w-full"}>
-                                        <SelectValue />
-                                    </SelectTrigger>
+                                        return (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel>
+                                                    Share with
 
-                                    <SelectContent>
-                                        <SelectItem value="Pending">Pending</SelectItem>
-                                        <SelectItem value="In Progress">
-                                            In Progress
-                                        </SelectItem>
-                                        <SelectItem value="Completed">Completed</SelectItem>
-                                    </SelectContent>
-                                </Select>
-                            </div>
+                                                    <Tooltip>
+                                                        <TooltipTrigger type="button">
+                                                            <Info
+                                                                size={16}
+                                                                className="text-violet-500 cursor-pointer"
+                                                            />
+                                                        </TooltipTrigger>
 
-                            <div className="space-y-2" >
-                                <Label htmlFor="dueDate">Share with
+                                                        <TooltipContent side="top">
+                                                            <p>Click the user to remove</p>
+                                                        </TooltipContent>
+                                                    </Tooltip>
+                                                </FieldLabel>
 
-                                    <Tooltip key={"top"}>
-                                        <TooltipTrigger>
-                                            <Info size={16} className="text-violet-500 cursor-pointer" />
-                                        </TooltipTrigger>
-                                        <TooltipContent side={"top"} className={"text-center"}>
-                                            <p>Click the user to remove </p>
-                                        </TooltipContent>
-                                    </Tooltip>
-                                </Label>
-                                <div className=" flex gap-2 px-2  min-h-12  items-center flex-wrap border rounded-md">
-                                    {["Arif", "Rahul", "John"].map((name) => (
-                                        <UserChip name={name} />
+                                                <Select
+                                                    value=""
+                                                    onValueChange={(value) => {
+                                                        if (value) handleAddUser(Number(value));
+                                                    }}
+                                                >
+                                                    <SelectTrigger className="w-full">
+                                                        <SelectValue placeholder="Select users" />
+                                                    </SelectTrigger>
 
-                                    ))}
+                                                    <SelectContent>
+                                                        {users.map((user) => (
+                                                            <SelectItem
+                                                                key={user.id}
+                                                                value={String(user.id)}
+                                                                disabled={selectedUsers.some((item) => item.id === user.id)}                                                             >
+                                                                {user.name}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectContent>
+                                                </Select>
+
+                                                <div className="flex gap-2 px-2 py-2 min-h-12 items-center flex-wrap border rounded-md">
+                                                    {selectedUsers.map((user) => {
+                                                        const selectedUser = users.find((item) => item.id === user.id);
+
+                                                        return (
+                                                            <button
+                                                                key={user.id}
+                                                                type="button"
+                                                                className="cursor-pointer"
+                                                                onClick={() => handleRemoveUser(user.id)}
+                                                            >
+                                                                <UserChip name={selectedUser?.name ?? "Unknown"} />
+                                                            </button>
+                                                        );
+                                                    })}
+
+                                                    {selectedUsers.length === 0 && (
+                                                        <span className="text-sm text-muted-foreground">
+                                                            No users selected
+                                                        </span>
+                                                    )}
+                                                </div>
+
+                                                <FieldError
+                                                    errors={fieldState.error ? [fieldState.error] : []}
+                                                />
+                                            </Field>
+                                        );
+                                    }}
+                                />
+                                <div className="flex justify-end gap-3 pt-6">
+                                    <Button variant="outline" >
+                                        <Link href="/dashboard/todos">
+                                            Cancel
+                                        </Link>
+                                    </Button>
+
+                                    <Button
+                                        type="submit"
+                                        className="bg-violet-600 hover:bg-violet-700"
+                                    >
+                                        Create Task
+                                    </Button>
                                 </div>
-                            </div>
-
-                            <div className="space-y-2">
-                                <Label htmlFor="dueDate">Due Date <span className="text-red-600">*</span></Label>
-
-                                <div className="relative">
-                                    <CalendarDays
-                                        size={18}
-                                        className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                                    />
-
-                                    <Input
-                                        id="dueDate"
-                                        type="date"
-
-                                        className="pl-10"
-                                    />
-                                </div>
-                            </div>
-
-
-                        </div>
-
-
-                        {/* Actions */}
-                        <div className="flex justify-end gap-3 pt-6">
-                            <Button variant="outline" >
-                                <Link href="/dashboard/todos">
-                                    Cancel
-                                </Link>
-                            </Button>
-
-                            <Button
-                                type="submit"
-                                className="bg-violet-600 hover:bg-violet-700"
-                            >
-                                Create Task
-                            </Button>
-                        </div>
-
+                            </FieldGroup>
+                        </FieldSet>
                     </form>
                 </CardContent>
             </Card>
 
-        </div>
+        </div >
     );
 }

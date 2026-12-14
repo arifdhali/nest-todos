@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsPositive, IsString, Min, ValidateIf, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsPositive, IsString, Max, Min, ValidateIf, ValidateNested } from "class-validator";
 
 
 export class SharedPermissionDto {
@@ -21,7 +21,7 @@ export class CreateTodoDto {
 
     @IsOptional()
     @IsObject()
-    description?: Record<string, string>;
+    description?: Record<string, any>;
 
     @IsOptional()
     @IsArray()
@@ -34,5 +34,6 @@ export class CreateTodoDto {
     @IsNotEmpty()
     @IsPositive()
     @Min(1)
+    @Max(999)
     priority: number;
 }

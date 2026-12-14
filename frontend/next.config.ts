@@ -12,7 +12,7 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  allowedDevOrigins: ['10.252.29.31'],
+  allowedDevOrigins: [process.env.NEXT_PUBLIC_CLIENT_HOST as string],
 };
 
 export default nextConfig;

@@ -65,9 +65,9 @@ export default function Register() {
                         Join TaskFlow and start managing your tasks.
                     </p>
                 </div>
-                <Suspense fallback={<FullScreenLoader />}>
-                    <RegisterClient />
-                </Suspense>
+
+                <RegisterClient />
+
                 <div className="my-6 flex items-center gap-4">
                     <div className="h-px flex-1 bg-slate-200" />
                     <span className="text-xs text-slate-400">OR</span>

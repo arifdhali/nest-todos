@@ -9,7 +9,7 @@ import { executeRecaptcha } from '@/lib/recaptch';
 import { loginSchema, LoginValues } from '@/lib/validation/login.schema';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, EyeClosed, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react';
@@ -17,7 +17,6 @@ import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 const LoginClient = () => {
-
 
     const router = useRouter();
     const searchParams = useSearchParams();

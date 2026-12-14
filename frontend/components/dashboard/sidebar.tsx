@@ -50,18 +50,19 @@ export default function Sidebar() {
 
     const onConfirm = async () => {
         try {
-            let logoutResponse = await LogoutAPI();
-            if (logoutResponse.success) {
-                setUser(null);
-                setLogoutModal(false);
-                router.replace("/login")
+            const response = await LogoutAPI();
+            if (!response.success) {
+                return;
             }
+            setUser(null);
+            setLogoutModal(false);
+            router.replace("/login")
+
         } catch (err) {
             console.log(err)
-            router.replace("/login")
-        } finally {
-            setLogoutModal(false);
+
         }
+
     }
 
     return (

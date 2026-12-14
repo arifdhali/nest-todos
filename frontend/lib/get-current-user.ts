@@ -9,13 +9,16 @@ export type User = {
     first_name: string;
     preferences?: object;
     status: boolean;
-} | boolean;
+};
 
 const getCurrentUser = cache(async (): Promise<User | null> => {
 
     const cookieStore = await cookies();
-    // console.log('test -- ', cookieStore)
     const cookiesHeader = cookieStore.get("access_token")?.value;
+    if (!cookiesHeader) {
+        return null;
+    }
+
     try {
         const user = await API.get("/auth/me", {
             headers: {
@@ -24,17 +27,18 @@ const getCurrentUser = cache(async (): Promise<User | null> => {
         })
 
         if (user?.data.success) {
-
             const { data: user_info } = user.data;
             return user_info;
         }
 
-        return false;
+        return null;
+
     } catch (error) {
         if (axios.isAxiosError(error) && error.response?.status === 401) {
             return null;
         }
         console.log('FROM AUTH/ME', error)
+        console.error("GET CURRENT USER ERROR:", error);
         throw error;
     }
 

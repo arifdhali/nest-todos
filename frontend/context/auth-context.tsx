@@ -9,17 +9,18 @@ type AuthContextType = {
     setUser: (user: User | null) => void;
     theme: string;
     setTheme: (preferences: string) => void;
+    isAuthenticated: boolean;
 };
 
 
 const AuthContext = createContext<AuthContextType | null>(null)
 
 
-export const AuthProvider = ({ children, initialUser, }: { children: ReactNode, initialUser: User }) => {
-    const [user, setUser] = useState<User | null>(initialUser);
+export const AuthProvider = ({ children }: { children: ReactNode }) => {
+    const [user, setUser] = useState<User | null>();
     const [theme, setTheme] = useState('dark');
     return (
-        <AuthContext.Provider value={{ user: user as User, setUser, theme, setTheme }}>
+        <AuthContext.Provider value={{ isAuthenticated: !!user, user: user as User, setUser, theme, setTheme }}>
             {children}
         </AuthContext.Provider>
     )

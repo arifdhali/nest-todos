@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner"
 import { defaultMetadata } from "@/lib/seo";
 import Script from "next/script";
 import { FullScreenLoader } from "@/components/fullScreenLoader";
+import { AuthProvider } from "@/context/auth-context";
 
 const poppins = Poppins({
     subsets: ['latin'],
@@ -16,7 +17,7 @@ const poppins = Poppins({
 
 export const metadata: Metadata = defaultMetadata;
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
     const recaptchaSitekey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY as string;
 
     return (
@@ -25,11 +26,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             className={`${poppins.className}  h-full antialiased`}
         >
             <body className="min-h-full flex flex-col">
-
                 <Suspense fallback={<FullScreenLoader />}>
-                    {children}
+                    <RootLayoutProvider>
+                        {children}
+                    </RootLayoutProvider>
                 </Suspense>
-
                 <Toaster
                     position="top-center"
                     swipeDirections={["left", "right"]}
@@ -63,6 +64,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                     )
                 }
             </body>
-        </html>
+        </html >
     );
+}
+
+async function RootLayoutProvider({ children }: { children: ReactNode }) {
+    return (
+        <AuthProvider>
+            {children}
+        </AuthProvider>
+
+    )
 }

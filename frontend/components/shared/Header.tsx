@@ -13,7 +13,7 @@ const navLinks = [
 
 
 export default function Header() {
-    const { user } = useAuth();
+    const { isAuthenticated } = useAuth();
 
     return (
         <header className="sticky top-0 z-50 border-b bg-white/90 backdrop-blur">
@@ -42,7 +42,7 @@ export default function Header() {
                 <div className="flex items-center gap-3">
 
                     {
-                        !user ? (
+                        !isAuthenticated ? (
                             <>
                                 <Link href="/login">
                                     <Button variant="ghost" >Login</Button>
@@ -58,14 +58,14 @@ export default function Header() {
                                 <Button variant={"outline"} size={"lg"} className={"rounded-full"} >
                                     <UserIcon />
                                 </Button>
-                                <Button>
-                                    <Link href={"/dashboard"}> Dashboard</Link>
-                                </Button>
+                                <Link href={"/dashboard"}>
+                                    <Button>
+                                        Dashboard
+                                    </Button>
+                                </Link>
                             </>
                         )
                     }
-
-
                 </div>
             </div>
         </header>

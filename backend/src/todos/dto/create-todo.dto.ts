@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateIf, ValidateNested } from "class-validator";
+import { IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsOptional, IsPositive, IsString, Min, ValidateIf, ValidateNested } from "class-validator";
 
 
 export class SharedPermissionDto {
@@ -28,4 +28,11 @@ export class CreateTodoDto {
     @ValidateNested({ each: true })
     @Type(() => SharedPermissionDto)
     shared_with?: SharedPermissionDto[];
+
+
+
+    @IsNotEmpty()
+    @IsPositive()
+    @Min(1)
+    priority: number;
 }

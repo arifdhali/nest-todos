@@ -1,21 +1,18 @@
-import { Suspense } from "react";
 import LoginClient from "./login-client";
 import Link from "next/link";
-import { FullScreenLoader } from "@/components/fullScreenLoader";
 import { Metadata } from "next";
 import { createMetadata } from "@/lib/seo";
+import { Suspense } from "react";
+import { FullScreenLoader } from "@/components/fullScreenLoader";
 export const metadata: Metadata = createMetadata({
     title: "Login",
     description: "Manage your TaskFlow account.",
 });
 
-export default function LoginPage() {
-
+export default async function LoginPage() {
     return (
 
-
         <div className="max-w-120 mx-auto">
-
             <div className="mb-8 text-center">
 
 
@@ -29,11 +26,9 @@ export default function LoginPage() {
             </div>
 
             <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
-
                 <Suspense fallback={<FullScreenLoader />}>
                     <LoginClient />
                 </Suspense>
-
 
                 <div className="mt-6 text-center text-sm text-muted-foreground">
                     {`Don't have an account? `}

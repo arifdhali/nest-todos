@@ -89,18 +89,16 @@ export default function HomePage() {
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
-              <Button
-                size="lg"
-                className="bg-violet-600 hover:bg-violet-700"
-                render={<Link href="/register" />}
-              >
-                Start for Free <ArrowRight className="ml-2" />
-              </Button>
-
-              <Button size="lg" variant="outline"
-                render={<Link href="/blog" />}>
-                Explore Our Blog
-              </Button>
+              <Link href={"/register"}>
+                <Button size="lg" className="bg-violet-600 hover:bg-violet-700">
+                  Start for Free <ArrowRight className="ml-2" />
+                </Button>
+              </Link>
+              <Link href="/blog">
+                <Button size="lg" variant="outline" >
+                  Explore Our Blog
+                </Button>
+              </Link>
             </div>
 
             <div className="mt-8 flex items-center gap-5 text-sm text-gray-500">
@@ -229,9 +227,11 @@ export default function HomePage() {
               manageable tasks. Stay focused, track your progress,
               and celebrate every accomplishment.
             </p>
-            <Button render={<Link href="/register" />} className="mt-7 bg-violet-600 hover:bg-violet-700">
-              Create Your Account
-            </Button>
+            <Link href="/register">
+              <Button className="mt-7 bg-violet-600 hover:bg-violet-700">
+                Create Your Account
+              </Button>
+            </Link>
           </div>
 
           <div className="rounded-2xl bg-violet-600 p-10 text-white">
@@ -271,11 +271,11 @@ export default function HomePage() {
             </p>
           </div>
 
-          <Button variant="outline"
-            render={<Link href="/blog" />}
-          >
-            View All Articles
-          </Button>
+          <Link href={"/blog"}>
+            <Button variant="outline">
+              View All Articles
+            </Button>
+          </Link>
         </div>
 
         <div className="grid gap-6 md:grid-cols-3">
@@ -323,14 +323,15 @@ export default function HomePage() {
           Start managing your tasks today and take the first step
           towards a more productive life.
         </p>
-        <Button
-          size="lg"
-          variant="secondary"
-          className="mt-8"
-          render={<Link href="/register" />}
-        >
-          Get Started for Free
-        </Button>
+        <Link href="/register">
+          <Button
+            size="lg"
+            variant="secondary"
+            className="mt-8"
+          >
+            Get Started for Free
+          </Button>
+        </Link>
       </section>
     </>
   );

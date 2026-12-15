@@ -1,8 +1,9 @@
-import React from 'react'
-import { Avatar, AvatarBadge, AvatarFallback, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar";
+import { Avatar, AvatarBadge, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { TrashIcon } from 'lucide-react';
+import { memo } from "react";
 
 const UserChip = ({ name }: { name: string }) => {
+    console.count('rendering---')
     return (
 
         <div key={name} className="flex group h-10 relative items-center gap-2 overflow-clip shadow px-2  rounded-md">
@@ -25,4 +26,4 @@ const UserChip = ({ name }: { name: string }) => {
     )
 }
 
-export default UserChip
+export default memo(UserChip)

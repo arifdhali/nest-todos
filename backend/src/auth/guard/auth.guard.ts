@@ -11,11 +11,17 @@ export class AuthGuard implements CanActivate {
     const req = ctx.getRequest();
 
     let authHeader = req.headers.authorization;
+    let token: string | undefined = '';
 
-    if (!authHeader?.startsWith("Bearer ")) {
-      throw new UnauthorizedException("Bearer must be include with token");
+    if (authHeader?.startsWith("Bearer ")) {
+      token = authHeader.split(" ")[1]
+    } else if (req.cookies?.access_token) {
+      token = req.cookies?.access_token
     }
-    let token = authHeader.split(" ")[1]
+
+    if (!token) {
+      throw new UnauthorizedException("Authentication token is required");
+    }
 
     try {
       let payload = await this.jwt.verifyAsync(token, {

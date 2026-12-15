@@ -8,6 +8,32 @@ import { PrismaService } from '../prismaConfig/prisma.service.js';
 export class UsersService {
   constructor(private readonly prismaService: PrismaService) { }
 
+
+  async findAllUsers(userId: any) {
+
+    let user = await this.prismaService.users.findMany({
+      where: {
+        status: true,
+        id: {
+          notIn: [userId]
+        }
+      },
+      omit: {
+        password: true,
+        created_at: true,
+        updated_at: true,
+        country_code: true
+      },
+      skip: 0,
+      take: 10,
+      orderBy: {
+        created_at: "asc"
+      }
+    });
+
+    return user;
+  }
+
   async userData(user: userType) {
     await this.getActiveUserOrThrow(user);
 

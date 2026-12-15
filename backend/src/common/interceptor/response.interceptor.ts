@@ -3,7 +3,7 @@ import { map, Observable, tap } from 'rxjs';
 
 // from controller response
 export interface MetaResponse<T = any> {
-  message: string;
+  message?: string;
   data?: T;
 }
 

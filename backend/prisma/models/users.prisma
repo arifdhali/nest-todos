@@ -21,4 +21,6 @@ model Users {
   userSession       UserSession[]
 
   @@map("users")
+
+  @@index([first_name,last_name])
 }

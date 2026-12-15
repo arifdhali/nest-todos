@@ -3,11 +3,9 @@ import { AuthService } from './auth.service.js';
 import { AuthController } from './auth.controller.js';
 import { PrismaModule } from '../prismaConfig/prisma.module.js';
 import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import { AuthGuard } from './guard/auth.guard.js';
 import { RefreshGuard } from './guard/refresh.guard.js';
-import { BullModule } from '@nestjs/bullmq';
-import { queueNameList } from '../queues/common.js';
 import { RecaptchaService } from '../recaptcha/recaptcha.service.js';
 import { ThrottlerModule } from "@nestjs/throttler";
 @Module({
@@ -22,9 +20,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
         }
       })
     }),
-    BullModule.registerQueue({
-      name: queueNameList.email
-    }),
+
     ThrottlerModule.forRoot({
       throttlers: [
         {

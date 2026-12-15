@@ -12,7 +12,7 @@ export class UsersController {
 
 
 
-  @Get("")
+  @Get("dashboard")
   async userData(@CurrentUser() user: userType): Promise<MetaResponse> {
 
 
@@ -23,8 +23,18 @@ export class UsersController {
       data: userData
     }
 
+  }
+  @Get("")
+  async getUsers(@CurrentUser() user: userType): Promise<MetaResponse> {
+
+    let users = await this.usersService.findAllUsers(user.sub);
+
+
+    return {
+      data: users,
+      message: "Users retrived successfull"
+    }
 
   }
-
 
 }

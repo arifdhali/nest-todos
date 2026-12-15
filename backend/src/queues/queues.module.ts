@@ -2,6 +2,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { Module, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
+import { queueNameList } from './common.js';
 
 
 @Module({
@@ -15,6 +16,9 @@ import { Redis } from 'ioredis';
                     password: config.get<string>('redis.password')
                 }
             })
+        }),
+        BullModule.registerQueue({
+            name: queueNameList.email
         }),
     ],
     exports: [BullModule]

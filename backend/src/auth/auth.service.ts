@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { RegisterDto } from './dtos/register.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from './type/type.js';
@@ -31,9 +31,12 @@ export class AuthService {
         private readonly prismaService: PrismaService,
         private readonly configService: ConfigService,
         private readonly jwt: JwtService,
+        private readonly recaptcha: RecaptchaService,
+
+
+        @Optional()
         @InjectQueue(queueNameList.email)
-        private readonly emailQueue: Queue,
-        private readonly recaptcha: RecaptchaService
+        private readonly emailQueue?: Queue,
     ) { }
 
     async me(user: userType) {
@@ -135,7 +138,7 @@ export class AuthService {
             // sending email
             // let emailSent = this.mailService.sendMail({ to: registered.email, subject: "Welcome to TaskFlow", text: "hi", html: htmlTemplate });
 
-            await this.emailQueue.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
+            await this.emailQueue?.add(EMAIL_JOB.WELCOME_WITH_PASS, emailData, {
                 attempts: 5,
                 backoff: {
                     type: "exponential",

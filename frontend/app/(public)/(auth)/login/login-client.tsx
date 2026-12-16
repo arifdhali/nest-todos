@@ -62,7 +62,7 @@ const LoginClient = () => {
                     })
                 })
             } else {
-                toast.error(message)
+                toast.error(message ?? "Something went wrong! Please try again")
             }
         }
     }

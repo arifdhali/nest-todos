@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
     Plus,
@@ -9,6 +9,12 @@ import {
     Trash2,
     CalendarDays,
     ListTodo,
+    Trash,
+    TicketCheckIcon,
+    TicketXIcon,
+    InfoIcon,
+    EyeIcon,
+    AlertTriangle,
 } from "lucide-react";
 import {
     Drawer,
@@ -34,260 +40,533 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
+
+import { Checkbox } from "@/components/ui/checkbox";
 import DeleteTodoDialog from "@/components/delete-todo-dialog";
 import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar"
-type Todo = {
-    id: number;
-    title: string;
-    description: string;
-    priority: "High" | "Medium" | "Low";
-    status: "Pending" | "In Progress" | "Completed";
-    date: string;
-};
+import API from "@/lib/api/API";
+import { AllTodos } from "@/types/global";
+import moment from "moment";
+import { toast } from "sonner";
+import { fa } from "zod/v4/locales";
+import { Spinner } from "@/components/ui/spinner";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
-const initialTodos: Todo[] = [
-    {
-        id: 1,
-        title: "Complete dashboard UI",
-        description: "Build the TaskFlow dashboard",
-        priority: "High",
-        status: "In Progress",
-        date: "Nov 15, 2026",
-    },
-    {
-        id: 2,
-        title: "Implement authentication",
-        description: "Connect login and registration APIs",
-        priority: "Medium",
-        status: "Pending",
-        date: "Nov 16, 2026",
-    },
-    {
-        id: 3,
-        title: "Design database schema",
-        description: "Create todo and user models",
-        priority: "Low",
-        status: "Completed",
-        date: "Nov 12, 2026",
-    },
-    {
-        id: 4,
-        title: "Implement Redis caching",
-        description: "Add caching for frequently accessed data",
-        priority: "High",
-        status: "Pending",
-        date: "Nov 18, 2026",
-    },
-];
 
 export default function TodosPage() {
-    const [todos, setTodos] = useState(initialTodos);
+    const [todos, setTodos] = useState<AllTodos[]>([]);
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("all");
-    const [deleteId, setDeleteId] = useState<number | null>(null);
     const [showMore, setShowMore] = useState(false);
-    const filteredTodos = useMemo(() => {
-        return todos.filter((todo) => {
-            const matchesSearch = todo.title.toLowerCase().includes(search.toLowerCase()) || todo.description.toLowerCase().includes(search.toLowerCase());
+    const [forceDelete, setForceDelete] = useState(false);
+    const [selectedTodos, setSelectedTodos] = useState<string[]>([]);
+    const [openModal, setOpenModal] = useState({
+        delete: false
+    })
+    const delteDefaultMsg = "Are you sure you want to delete this task"
+    const [deleteModalContent, setDeleteModalContent] = useState(delteDefaultMsg);
+    const [deleteId, setDeleteId] = useState<string>("");
+    const [deleteLoading, setDeleteLoading] = useState(true)
 
-            const matchesStatus = status === "all" || todo.status === status;
+    // const selectedTodo = todos.find((todo) => todo.id === deleteId);
+    // const handleShowMoreUsers = async (): Promise<void> => {
 
-            return matchesSearch && matchesStatus;
-        });
-    }, [todos, search, status]);
+    // setShowMore(prev => !prev);
+    // }
+    const [loading, setLoading] = useState(true)
 
-    const deleteTodo = () => {
-        setTodos((previous) =>
-            previous.filter((todo) => todo.id !== deleteId)
-        );
 
-        setDeleteId(null);
+    useEffect(() => {
+        const getTodos = async () => {
+            try {
+                const response = await API.get("/todos");
+                if (response.data.success) {
+                    setTodos(response.data.data)
+                }
+            } catch (err) {
+                console.log(err)
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        setSelectedTodos([])
+
+        getTodos()
+    }, [])
+
+
+
+    const handleDeleteTodo = async (id: string) => {
+        setDeleteId(id)
+        setForceDelete(false);
+        setDeleteModalContent(delteDefaultMsg);
+        setOpenModal(prev => ({
+            ...prev,
+            delete: true,
+        }));
+
+
+    }
+
+    const confirmDeleteTodo = async () => {
+        if (!deleteId) return;
+        setDeleteLoading(true)
+        try {
+
+            const response = await API.delete(`/todos/${deleteId}`, {
+                params: {
+                    forceDelete,
+                },
+            }
+            );
+
+            if (response.data.success) {
+                const confirmationRequired = response.data.data.confirmationRequired;
+
+                if (confirmationRequired && !forceDelete) {
+                    setDeleteModalContent(response.data.message);
+                    setForceDelete(true);
+                    return null;
+                }
+
+                setTodos((prev) => prev.filter((todo) => String(todo.id) != deleteId))
+                setSelectedTodos((prev) => prev.filter(id => String(id) != deleteId))
+
+                setOpenModal(prev => ({
+                    ...prev,
+                    delete: false,
+                }));
+                setDeleteId("");
+                setForceDelete(false);
+                toast.success(response.data.message)
+
+            }
+
+        } catch (err) {
+            toast.error(err?.response.data.message);
+        } finally {
+            setDeleteLoading(false);
+        }
     };
 
-    const selectedTodo = todos.find((todo) => todo.id === deleteId);
-    const handleShowMoreUsers = async (): Promise<void> => {
 
-        setShowMore(prev => !prev);
+
+
+
+    const makeCompelete = async (actionType: { type?: string | undefined } = { type: "complete" }) => {
+
+        const URL = `/todos/make${actionType.type == "incomplete" ? "in" : ""}-complete`
+        try {
+
+            const response = await API.post(URL, {
+                ids: selectedTodos,
+            });
+
+            if (response.data.success) {
+                const { updatedTodos: update_todo } = response.data.data;
+
+                setTodos((prev) =>
+                    prev.map((todo) => {
+                        const updated = update_todo.find((item) => item.id == todo.id);
+                        return updated ? { ...todo, ...updated } : todo;
+                    })
+                )
+
+                toast.success(response.data.data.msg)
+                setSelectedTodos([])
+            }
+
+        } catch (err) {
+            console.log(err)
+        }
     }
-    return (
-        <div className="p-8">
 
-            {/* Header */}
-            <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-                <div>
-                    <h1 className="text-2xl font-bold">My Tasks</h1>
-                    <p className="mt-1 text-sm text-slate-500">
-                        Manage and organize all your tasks.
-                    </p>
+    const hanldeGroupMaking = () => {
+
+    }
+
+
+
+    return (
+        <>
+            <div className="p-8">
+
+                {/* Header */}
+                <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-bold">My Tasks</h1>
+                        <p className="mt-1 text-sm text-slate-500">
+                            Manage and organize all your tasks.
+                        </p>
+                    </div>
+
+                    <Link className={(buttonVariants({ variant: "default" }))} href="/todos/new">
+                        <Plus size={18} className="mr-2" />
+                        Add New Task
+                    </Link>
                 </div>
 
-                <Link className={(buttonVariants({ variant: "default" }))} href="/todos/new">
-                    <Plus size={18} className="mr-2" />
-                    Add New Task
-                </Link>
-            </div>
+                {/* Search and Filter */}
+                <Card className="mb-6 border-none shadow-sm p-0!">
+                    <CardContent className="flex flex-col gap-4 p-5 sm:flex-row">
+                        <div className="relative flex-1">
+                            <Search
+                                size={18}
+                                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
 
-            {/* Search and Filter */}
-            <Card className="mb-6 border-none shadow-sm p-0!">
-                <CardContent className="flex flex-col gap-4 p-5 sm:flex-row">
-                    <div className="relative flex-1">
-                        <Search
-                            size={18}
-                            className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                        />
+                            <Input
+                                placeholder="Search your tasks..."
+                                value={search}
+                                onChange={(e) => setSearch(e.target.value)}
+                                className="pl-10"
+                            />
+                        </div>
 
-                        <Input
-                            placeholder="Search your tasks..."
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
-                            className="pl-10"
-                        />
-                    </div>
+                        <Select value={status} onValueChange={setStatus}>
+                            <SelectTrigger className="w-full sm:w-48">
+                                {
+                                    status == "all" ? (
+                                        "All Tasks"
+                                    ) : (<SelectValue />)
+                                }
 
-                    <Select value={status} onValueChange={setStatus}>
-                        <SelectTrigger className="w-full sm:w-48">
+                            </SelectTrigger>
+
+                            <SelectContent>
+                                <SelectItem value="all">All Tasks</SelectItem>
+                                <SelectItem value="Pending">Pending</SelectItem>
+                                <SelectItem value="In Progress">In Progress</SelectItem>
+                                <SelectItem value="Completed">Completed</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </CardContent>
+                </Card>
+
+
+                <Card className="border-none p-0">
+                    <CardContent className="p-0">
+                        <div className="border-b p-5 flex justify-between">
+                            <h2 className="font-semibold">
+                                All Your Tasks
+                            </h2>
                             {
-                                status == "all" ? (
-                                    "All Tasks"
-                                ) : (<SelectValue />)
+                                selectedTodos.length > 0 && (
+
+                                    <div className="flex gap-4">
+                                        <p className="text-gray-600">{selectedTodos.length} of {todos.length} Selected</p>
+                                    </div>
+                                )
                             }
-
-                        </SelectTrigger>
-
-                        <SelectContent>
-                            <SelectItem value="all">All Tasks</SelectItem>
-                            <SelectItem value="Pending">Pending</SelectItem>
-                            <SelectItem value="In Progress">In Progress</SelectItem>
-                            <SelectItem value="Completed">Completed</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </CardContent>
-            </Card>
-
-            {/* Todo List */}
-            <Card className="border-none shadow-sm">
-                <CardContent className="p-0">
-                    <div className="border-b p-5">
-                        <h2 className="font-semibold">
-                            All Tasks ({filteredTodos.length})
-                        </h2>
-                    </div>
-
-                    {filteredTodos.length === 0 ? (
-                        <div className="flex flex-col items-center py-16 text-center">
-                            <ListTodo size={40} className="mb-3 text-slate-300" />
-                            <h3 className="font-semibold">No tasks found</h3>
-                            <p className="mt-1 text-sm text-slate-500">
-                                Try changing your search or filters.
-                            </p>
                         </div>
-                    ) : (
-                        <div className="divide-y">
-                            {filteredTodos.map((todo) => (
-                                <div
-                                    key={todo.id}
-                                    className="grid grid-cols-[1fr_200px_auto]  items-center justify-between gap-4 p-5 transition hover:bg-slate-50"
-                                >
-                                    <div className="min-w-0 flex-1">
 
-                                        <div className="flex flex-wrap items-center gap-3">
-                                            <h3 className="font-semibold">{todo.title}</h3>
-                                            <Badge
-                                                className={
-                                                    todo.priority === "High"
-                                                        ? "bg-red-100 text-red-700 hover:bg-red-100"
-                                                        : todo.priority === "Medium"
-                                                            ? "bg-amber-100 text-amber-700 hover:bg-amber-100"
-                                                            : "bg-green-100 text-green-700 hover:bg-green-100"
-                                                }
-                                            >
-                                                {todo.priority}
-                                            </Badge>
-                                        </div>
 
-                                        <p className="mt-1 text-sm text-slate-500">
-                                            {todo.description}
-                                        </p>
+                        <div className="space-y-4">
 
-                                        <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
-                                            <CalendarDays size={14} />
-                                            {todo.date}
-                                        </div>
-                                    </div>
-                                    <AvatarGroup className="grayscale">
-                                        <Avatar>
-                                            <AvatarImage src="https://github.com/shadcn.png" alt="@shadcn" />
-                                            <AvatarFallback>CN</AvatarFallback>
-                                        </Avatar>
-                                        <Avatar>
-                                            <AvatarImage src="https://github.com/maxleiter.png" alt="@maxleiter" />
-                                            <AvatarFallback>LR</AvatarFallback>
-                                        </Avatar>
-                                        <Avatar>
-                                            <AvatarImage
-                                                src="https://github.com/evilrabbit.png"
-                                                alt="@evilrabbit"
+
+
+                            <Table>
+                                <TableHeader className="bg-violet-100 hover:bg-violet-100! ">
+                                    <TableRow>
+
+                                        <TableHead className="w-15 px-5">
+                                            <Checkbox
+                                                className={"cursor-pointer w-5 h-5 border border-violet-400"}
+                                                aria-label="Select all tasks"
+                                                checked={todos.filter((todo) => todo.completed != "completed").length > 0 && todos.filter((todo) => todo.completed != "completed").every((eve) => selectedTodos.includes(eve.id))}
+                                                onCheckedChange={(checked) => (
+                                                    setSelectedTodos(checked ? todos.filter((todo) => todo.completed != "completed").map((todo) => todo.id.toString()) : [])
+                                                )}
+
                                             />
-                                            <AvatarFallback>ER</AvatarFallback>
-                                        </Avatar>
-                                        <AvatarGroupCount className="cursor-pointer" onClick={handleShowMoreUsers}>+3</AvatarGroupCount>
-                                    </AvatarGroup>
+                                        </TableHead>
 
-                                    <div className="flex items-center gap-3">
-                                        <Badge variant="outline">
-                                            {todo.status}
-                                        </Badge>
+                                        <TableHead>
+                                            <div className="max-w-[250px]">
+                                                {
+                                                    selectedTodos.length > 0 ? (
 
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label="Edit task"
+                                                        <div className="flex items-center gap-3">
+                                                            <Button variant={"success"}
+                                                                onClick={() => makeCompelete()}
+                                                                type="button"
+                                                                className="flex items-center gap-1 h-auto py-1">
+                                                                <TicketCheckIcon size={18} />
+                                                                Mark as Complete
+                                                            </Button>
+                                                            {/* {
+                                                            (todos.filter((todo) => todo.completed == "incompleted") && todos.every((eve) => selectedTodos.includes(eve.id))) && (
+                                                                <button
+                                                                    onClick={() => makeCompelete({ type: "incompleted" })}
+                                                                    type="button"
+                                                                    className="flex text-red-500 items-center gap-2 cursor-pointer">
+                                                                    <TicketXIcon size={18} />
+                                                                    Mark as Incomplete
+                                                                </button>
+                                                            )
+                                                        } */}
+                                                            <Button onClick={hanldeGroupMaking} className="flex items-center gap-1 h-auto py-1">
+                                                                Assign a group <InfoIcon size={16} />
+                                                            </Button>
+                                                        </div>
+                                                    ) : (
+                                                        <span>
+                                                            Task
+                                                        </span>
+                                                    )
+                                                }
+                                            </div>
+                                        </TableHead>
+                                        <TableHead className="text-center">Priority</TableHead>
+                                        <TableHead>Date</TableHead>
+                                        <TableHead>Shared by</TableHead>
+                                        <TableHead>Shared with</TableHead>
+                                        <TableHead>Status</TableHead>
+                                        <TableHead className="text-right">
+                                            Actions
+                                        </TableHead>
 
-                                        >
-                                            <Link href={`/todos/${todo.id}/edit`}>
-                                                <Pencil size={17} />
-                                            </Link>
-                                        </Button>
+                                    </TableRow>
+                                </TableHeader>
 
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            aria-label="Delete task"
-                                            onClick={() => setDeleteId(todo.id)}
-                                            className="text-red-500 hover:bg-red-50 hover:text-red-600"
-                                        >
-                                            <Trash2 size={17} />
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
+                                <TableBody>
+
+                                    {
+                                        loading ? (
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={7}
+                                                    className="h-24 text-center text-muted-foreground"
+                                                >
+                                                    <div className="flex items-center justify-center">
+                                                        <Spinner className="text-violet-500 w-8 h-8" />
+                                                    </div>
+                                                </TableCell>
+                                            </TableRow>
+
+                                        ) : todos.length > 0 ? (
+                                            todos.map((todo) => (
+
+                                                <TableRow
+                                                    key={todo.id}
+                                                    data-state={
+                                                        selectedTodos.includes(todo.id) ? "selected" : undefined
+                                                    }
+                                                >
+
+                                                    <TableCell className="px-5">
+                                                        <Checkbox
+                                                            className={"cursor-pointer w-5 h-5 border border-violet-400"}
+                                                            aria-label={`Select ${todo.subject}`}
+                                                            checked={selectedTodos.includes(todo.id) || todo.completed == "completed"}
+                                                            onCheckedChange={(checked) => {
+                                                                setSelectedTodos((prev) => checked ? [...prev, todo.id] : prev.filter((id) => id != todo.id))
+                                                            }}
+                                                        />
+                                                    </TableCell>
+
+                                                    <TableCell className=" max-w-[250px]">
+                                                        <span className={`block truncate select-none ${(selectedTodos.some((sTodo) => sTodo == todo.id) || todo.completed == "completed") && "line-through text-gray-500"} `}>
+                                                            {todo.subject}
+                                                        </span>
+                                                    </TableCell>
+
+                                                    <TableCell className="text-center">
+                                                        <Badge
+                                                            className={
+                                                                `${todo.priority < 5 ? "bg-red-100 text-red-700 hover:bg-red-100" : todo.priority < 15
+                                                                    ? "bg-amber-100 text-amber-700 hover:bg-amber-100"
+                                                                    : "bg-green-100 text-green-700 hover:bg-green-100"} `
+
+                                                            }
+                                                        >
+                                                            {todo.priority}
+                                                        </Badge>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <div className="flex flex-col gap-1">
+                                                            <span className="text-sm">
+                                                                {moment(todo.date).format("DD-MM-YYYY")}
+                                                            </span>
+
+                                                            <span className="text-xs text-muted-foreground">
+                                                                {moment(todo.date).fromNow()}
+                                                            </span>
+                                                        </div>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        {todo.shared_by?.length > 0 ? (
+                                                            <AvatarGroup  >
+                                                                {todo.shared_by.map((user) => (
+                                                                    <Avatar key={user.id}>
+                                                                        <AvatarImage
+                                                                            src="https://github.com/shadcn.png"
+                                                                            alt="Shared user"
+                                                                        />
+                                                                        <AvatarFallback>
+                                                                            CN
+                                                                        </AvatarFallback>
+                                                                    </Avatar>
+                                                                ))}
+                                                            </AvatarGroup>
+                                                        ) : (
+                                                            <span className="text-xs text-muted-foreground">
+                                                                —
+                                                            </span>
+                                                        )}
+                                                    </TableCell>
+                                                    <TableCell>
+                                                        {todo.shared_users?.length > 0 ? (
+                                                            <AvatarGroup  >
+                                                                {todo.shared_users.map((user) => (
+                                                                    <Avatar key={user.id}>
+                                                                        <AvatarImage
+                                                                            src="https://github.com/shadcn.png"
+                                                                            alt="Shared user"
+                                                                        />
+                                                                        <AvatarFallback>
+                                                                            CN
+                                                                        </AvatarFallback>
+                                                                    </Avatar>
+                                                                ))}
+                                                            </AvatarGroup>
+                                                        ) : (
+                                                            <span className="text-xs text-muted-foreground">
+                                                                —
+                                                            </span>
+                                                        )}
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <Badge className="text-xs font-normal capitalize" variant={
+                                                            todo.completed == "incompleted" ? "destructive" : todo.completed == "completed" ? "success" : todo.completed == "progress" ? "secondary" : "default"
+                                                        }>
+                                                            {todo.completed}
+                                                        </Badge>
+                                                    </TableCell>
+
+                                                    <TableCell>
+                                                        <div className="flex items-center justify-end gap-1">
+
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                aria-label="Edit task"
+                                                            >
+                                                                <Link href={`/todos/${todo.id}/view`}>
+                                                                    <EyeIcon size={17} />
+                                                                </Link>
+                                                            </Button>
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                aria-label="Edit task"
+                                                            >
+                                                                <Link href={`/todos/${todo.id}/edit`}>
+                                                                    <Pencil size={17} />
+                                                                </Link>
+                                                            </Button>
+
+                                                            <Button
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                aria-label="Delete task"
+                                                                onClick={() => handleDeleteTodo(todo.id)}
+                                                                className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                                                            >
+                                                                <Trash2 size={17} />
+                                                            </Button>
+
+                                                        </div>
+                                                    </TableCell>
+
+                                                </TableRow>
+                                            ))
+                                        ) : (
+
+                                            <TableRow>
+                                                <TableCell
+                                                    colSpan={7}
+                                                    className="h-24 text-center text-muted-foreground"
+                                                >
+                                                    No tasks found.
+                                                </TableCell>
+                                            </TableRow>
+
+                                        )}
+                                </TableBody>
+                            </Table>
                         </div>
-                    )}
-                </CardContent>
-            </Card>
 
-            <DeleteTodoDialog
-                open={deleteId !== null}
-                onOpenChange={(open) => {
-                    if (!open) setDeleteId(null);
-                }}
-                todoTitle={selectedTodo?.title ?? ""}
-                onConfirm={deleteTodo}
-            />
+                    </CardContent >
+                </Card >
 
-            <Drawer swipeDirection="right" open={showMore} onOpenChange={setShowMore}>
+
+                {/* <Drawer swipeDirection="right" open={showMore} onOpenChange={setShowMore}>
                 <DrawerContent>
                     <DrawerHeader>
                         <DrawerTitle>You have shared with this users</DrawerTitle>
                         <DrawerDescription>You can modfiy it</DrawerDescription>
                     </DrawerHeader>
-                    <div className="p-4">{/* Content here */}</div>
+                    <div className="p-4">
+                        
+                    </div>
                     <DrawerFooter>
                         <DrawerClose render={<Button variant="outline" />}>Close</DrawerClose>
                     </DrawerFooter>
                 </DrawerContent>
-            </Drawer>
+            </Drawer> */}
 
-        </div>
+            </div>
+            <Dialog open={openModal.delete} onOpenChange={(open) => setOpenModal((prev) => ({
+                ...prev,
+                delete: open
+            }))}>
+                <DialogContent className="sm:max-w-md">
+
+                    <DialogHeader>
+                        <div className="mb-3 mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
+                            <AlertTriangle size={24} />
+                        </div>
+
+                        <DialogTitle>Delete this task?</DialogTitle>
+
+                        <DialogDescription>
+                            {deleteModalContent}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <DialogFooter className="mt-4 gap-2">
+                        <DialogClose>
+
+                            Close
+
+                        </DialogClose>
+
+                        <Button
+                            onClick={confirmDeleteTodo}
+                            variant="destructive"
+                            disabled={deleteLoading}
+                        >
+                            {deleteLoading && <Spinner />}
+                            Delete Task
+                        </Button>
+                    </DialogFooter>
+
+                </DialogContent>
+            </Dialog>
+
+        </>
     );
 }

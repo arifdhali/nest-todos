@@ -3,7 +3,6 @@ import { TrashIcon } from 'lucide-react';
 import { memo } from "react";
 
 const UserChip = ({ name }: { name: string }) => {
-    console.count('rendering---')
     return (
 
         <div key={name} className="flex group h-10 relative items-center gap-2 overflow-clip shadow px-2  rounded-md">

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, DefaultValuePipe, ParseBoolPipe } from '@nestjs/common';
 import { TodosService } from './todos.service.js';
 import { CreateTodoDto } from './dto/create-todo.dto.js';
 import { UpdateTodoDto } from './dto/update-todo.dto.js';
@@ -55,20 +55,19 @@ export class TodosController {
 
 
   @Post("make-complete")
-  async UpdateStatus(@CurrentUser() user: userType, @Body() body: { ids: string[] }): Promise<MetaResponse> {
+  async UpdateStatus(@CurrentUser() user: userType, @Body() body: { ids: string[], completed_at?: string }): Promise<MetaResponse> {
 
 
 
     const needToUpdate: UpdateTodoDto = {
       completed: CompletedState.completed,
+      completed_at: new Date().toISOString()
     };
-
-
 
     let update = await this.todosService.update(body, user, needToUpdate);
     return {
       message: update.msg,
-      data: `${update.updateCount} (s) item is updated`,
+      data: update
     }
 
   }
@@ -85,15 +84,14 @@ export class TodosController {
     let update = await this.todosService.update(body, user, needToUpdate);
     return {
       message: update.msg,
-      data: `${update.updateCount} (s) item is updated`,
+      data: update,
     }
 
   }
 
   @Delete(":id")
-  async delete(@CurrentUser() user: userType, @Param() params: { id: string }, @Query() query: { forceDelete: boolean }): Promise<MetaResponse> {
+  async delete(@CurrentUser() user: userType, @Param() params: { id: string }, @Query('forceDelete', new DefaultValuePipe(false), ParseBoolPipe) forceDelete: boolean): Promise<MetaResponse> {
     const { id: todoID } = params;
-    const { forceDelete } = query
 
     let todo = await this.todosService.remove(user, todoID, forceDelete);
     const { message, ...others } = todo;

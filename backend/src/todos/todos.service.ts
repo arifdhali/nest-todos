@@ -153,12 +153,25 @@ export class TodosService {
 
     let todos = await this.prismaService.todo.findMany({
       where: {
-        user_id: user.sub,
+
         status: true,
-        completed: status
+        completed: status,
+        OR: [
+          {
+            user_id: user.sub,
+          },
+          {
+            shareTodos: {
+              some: {
+                reciver_id: user.sub
+              }
+            }
+          }
+        ]
       },
       select: {
         id: true,
+        user_id: true,
         subject: true,
         description: true,
         created_at: true,
@@ -166,9 +179,19 @@ export class TodosService {
         priority: true,
         shareTodos: {
           where: {
-            sender_id: user.sub
+            OR: [
+              { sender_id: user.sub },
+              { reciver_id: user.sub }
+            ]
           },
           select: {
+            sender: {
+              select: {
+                id: true,
+                first_name: true,
+                status: true
+              }
+            },
             receiver: {
               select: {
                 id: true,
@@ -189,21 +212,28 @@ export class TodosService {
       ]
     })
 
+
     let result = todos.map((todo) => {
 
       return {
         id: todo.id,
+        isOwner: todo.user_id == user.sub,
         subject: todo.subject,
         description: todo.description,
         date: todo.created_at,
-        status: todo.completed,
+        completed: todo.completed,
         priority: todo.priority,
+        shared_by: todo.shareTodos.map((share) => ({
+          id: share.sender.id,
+          name: share.sender.first_name
+        })),
         shared_users: todo.shareTodos.map((share) => ({
           id: share.receiver.id,
           name: share.receiver.first_name
         }))
       }
     })
+
     return result;
   }
 
@@ -356,7 +386,8 @@ export class TodosService {
         id: {
           in: todoIDs
         },
-        user_id: user.sub
+        user_id: user.sub,
+
       },
       data: updateTodoData
     })
@@ -365,8 +396,20 @@ export class TodosService {
       throw new NotFoundException("No eligible todos found to update");
     }
 
+
+    const updatedTodos = await this.prismaService.todo.findMany({
+      where: {
+        id: {
+          in: todoIDs,
+        },
+        user_id: user.sub,
+      },
+    });
+
+
     return {
-      updateCount: result.count,
+      updatedCount: `${result.count} (s) item is updated`,
+      updatedTodos,
       msg: "Todo updated successfully"
     }
   }

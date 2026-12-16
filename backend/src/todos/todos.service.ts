@@ -161,6 +161,9 @@ export class TodosService {
         id: true,
         subject: true,
         description: true,
+        created_at: true,
+        completed: true,
+        priority: true,
         shareTodos: {
           where: {
             sender_id: user.sub
@@ -179,9 +182,11 @@ export class TodosService {
       },
       take: perPage,
       skip,
-      orderBy: {
-        created_at: "asc"
-      }
+      orderBy: [
+        {
+          priority: "asc"
+        }
+      ]
     })
 
     let result = todos.map((todo) => {
@@ -190,6 +195,9 @@ export class TodosService {
         id: todo.id,
         subject: todo.subject,
         description: todo.description,
+        date: todo.created_at,
+        status: todo.completed,
+        priority: todo.priority,
         shared_users: todo.shareTodos.map((share) => ({
           id: share.receiver.id,
           name: share.receiver.first_name
@@ -312,37 +320,54 @@ export class TodosService {
 
 
 
-  async update(params: { id: string }, user: userType, updateTodoData: UpdateTodoDto) {
-
+  async update(params: any, user: userType, updateTodoData: UpdateTodoDto) {
 
     await this.getUser(user)
 
-    let todo = await this.prismaService.todo.findFirst({
+    if (!params || params?.ids.length == 0) {
+      throw new BadRequestException("At least one ID is required");
+    }
+
+    const { ids: todoIDs } = params;
+
+    let todos = await this.prismaService.todo.findMany({
       where: {
-        id: params.id,
+        id: {
+          in: todoIDs
+        },
         user_id: user.sub,
         completed: {
-          not: "completed"
+          not: updateTodoData.completed
         }
       }
     })
-
-    if (!todo) {
+    if (!todos || todoIDs.length !== todos.length) {
       throw new BadRequestException("Todo not found")
     }
 
-    if (todo.completed == "completed") {
-      throw new ConflictException('Completed Todo cannot be updated.');
-    }
+    // todos.forEach((todo) => {
+    //   if (todo.completed == "completed") {
+    //     throw new ConflictException(`Completed Todo cannot be updated. id ${todo.id}`);
+    //   }
+    // })
 
-    await this.prismaService.todo.update({
+    const result = await this.prismaService.todo.updateMany({
       where: {
-        id: params.id,
+        id: {
+          in: todoIDs
+        },
         user_id: user.sub
       },
       data: updateTodoData
     })
 
-    return true;
+    if (result.count === 0) {
+      throw new NotFoundException("No eligible todos found to update");
+    }
+
+    return {
+      updateCount: result.count,
+      msg: "Todo updated successfully"
+    }
   }
 }

@@ -9,9 +9,9 @@ export class UpdateTodoDto extends PartialType(CreateTodoDto) {
     @IsEnum(CompletedState)
     completed?: CompletedState
 
-    @IsNotEmpty()
+    @IsOptional()
     @IsPositive()
     @Min(1)
     @Max(999)
-    priority: number;
+    priority?: number;
 }

@@ -5,7 +5,7 @@ import { UpdateTodoDto } from './dto/update-todo.dto.js';
 import { CurrentUser } from '../common/decorator/current-user.decorator.js';
 import { AuthGuard } from '../auth/guard/auth.guard.js';
 import { MetaResponse } from '../common/interceptor/response.interceptor.js';
-import { FindTodoQueryDto } from './dto/find-todo.dto.js';
+import { CompletedState, FindTodoQueryDto } from './dto/find-todo.dto.js';
 import type { userType } from '../common/constant/constant.js';
 
 
@@ -54,6 +54,42 @@ export class TodosController {
   }
 
 
+  @Post("make-complete")
+  async UpdateStatus(@CurrentUser() user: userType, @Body() body: { ids: string[] }): Promise<MetaResponse> {
+
+
+
+    const needToUpdate: UpdateTodoDto = {
+      completed: CompletedState.completed,
+    };
+
+
+
+    let update = await this.todosService.update(body, user, needToUpdate);
+    return {
+      message: update.msg,
+      data: `${update.updateCount} (s) item is updated`,
+    }
+
+  }
+
+
+  @Post("make-incomplete")
+  async UpdateStatusToIncomplete(@CurrentUser() user: userType, @Body() body: { ids: string[] }): Promise<MetaResponse> {
+
+
+    const needToUpdate: UpdateTodoDto = {
+      completed: CompletedState.incompleted,
+    };
+
+    let update = await this.todosService.update(body, user, needToUpdate);
+    return {
+      message: update.msg,
+      data: `${update.updateCount} (s) item is updated`,
+    }
+
+  }
+
   @Delete(":id")
   async delete(@CurrentUser() user: userType, @Param() params: { id: string }, @Query() query: { forceDelete: boolean }): Promise<MetaResponse> {
     const { id: todoID } = params;
@@ -68,15 +104,16 @@ export class TodosController {
   }
 
 
-  @Patch(":id/edit")
-  async update(@Param() params: { id: string }, @CurrentUser() user: userType, @Body() body: UpdateTodoDto): Promise<MetaResponse> {
 
-    await this.todosService.update(params, user, body)
+  // @Patch(":id/edit")
+  // async update(@Param() params: { id: string }, @CurrentUser() user: userType, @Body() body: UpdateTodoDto): Promise<MetaResponse> {
 
-    return {
-      message: "Todo updated successfully",
-    }
-  }
+  //   await this.todosService.update(params, user, body)
+
+  //   return {
+  //     message: "Todo updated successfully",
+  //   }
+  // }
 
 
 }

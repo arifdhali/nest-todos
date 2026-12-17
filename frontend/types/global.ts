@@ -14,7 +14,16 @@ type sharedUser = {
     name: string;
 }
 
+
 export interface AllTodos extends Todo {
-    shared_by: sharedUser[]
+    created_by: string;
     shared_users: sharedUser[]
 }
+
+
+export type TodoFilters = {
+    status: "all" | "completed" | "progress" | "incompleted";
+    search: string;
+    perPage: number;
+    page: number;
+};

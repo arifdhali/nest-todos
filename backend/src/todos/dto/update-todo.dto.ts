@@ -1,7 +1,8 @@
 import { PartialType } from '@nestjs/mapped-types';
-import { CreateTodoDto } from './create-todo.dto.js';
+import { CreateTodoDto, SharedPermissionDto } from './create-todo.dto.js';
 import { CompletedState } from './find-todo.dto.js';
-import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsPositive, Max, Min } from 'class-validator';
+import { IsArray, IsDateString, IsEnum, IsNotEmpty, IsObject, IsOptional, IsPositive, Max, Min, ValidateNested } from 'class-validator';
+import { Type } from 'class-transformer';
 
 export class UpdateTodoDto extends PartialType(CreateTodoDto) {
 
@@ -18,4 +19,14 @@ export class UpdateTodoDto extends PartialType(CreateTodoDto) {
     @IsOptional()
     @IsDateString({ strict: true, strictSeparator: true }, { message: 'The date must be a valid ISO 8601 format (e.g., YYYY-MM-DD)' })
     completed_at?: string;
+
+    @IsOptional()
+    @IsObject()
+    description?: Record<string, any>;
+
+    @IsOptional()
+    @IsArray()
+    @ValidateNested({ each: true })
+    @Type(() => SharedPermissionDto)
+    shared_with?: SharedPermissionDto[];
 }

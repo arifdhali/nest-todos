@@ -38,6 +38,7 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
+    SelectGroup
 } from "@/components/ui/select";
 
 import {
@@ -51,20 +52,28 @@ import {
 
 import { Checkbox } from "@/components/ui/checkbox";
 import DeleteTodoDialog from "@/components/delete-todo-dialog";
-import { Avatar, AvatarFallback, AvatarGroup, AvatarGroupCount, AvatarImage } from "@/components/ui/avatar"
+import { Avatar, AvatarFallback, AvatarGroup, AvatarImage } from "@/components/ui/avatar"
 import API from "@/lib/api/API";
-import { AllTodos } from "@/types/global";
+import { AllTodos, TodoFilters } from "@/types/global";
 import moment from "moment";
 import { toast } from "sonner";
-import { fa } from "zod/v4/locales";
 import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+    Pagination,
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    PaginationLink,
+    PaginationNext,
+    PaginationPrevious,
+} from "@/components/ui/pagination"
+import { Field, FieldLabel } from "@/components/ui/field";
 
 
 export default function TodosPage() {
     const [todos, setTodos] = useState<AllTodos[]>([]);
     const [search, setSearch] = useState("");
-    const [status, setStatus] = useState("all");
     const [showMore, setShowMore] = useState(false);
     const [forceDelete, setForceDelete] = useState(false);
     const [selectedTodos, setSelectedTodos] = useState<string[]>([]);
@@ -74,20 +83,23 @@ export default function TodosPage() {
     const delteDefaultMsg = "Are you sure you want to delete this task"
     const [deleteModalContent, setDeleteModalContent] = useState(delteDefaultMsg);
     const [deleteId, setDeleteId] = useState<string>("");
-    const [deleteLoading, setDeleteLoading] = useState(true)
-
-    // const selectedTodo = todos.find((todo) => todo.id === deleteId);
-    // const handleShowMoreUsers = async (): Promise<void> => {
-
-    // setShowMore(prev => !prev);
-    // }
+    const [deleteLoading, setDeleteLoading] = useState(false)
     const [loading, setLoading] = useState(true)
-
+    const [filters, setFilters] = useState<TodoFilters>({
+        status: 'all',
+        search: "",
+        perPage: 10,
+        page: 1
+    })
 
     useEffect(() => {
         const getTodos = async () => {
+            setSelectedTodos([]);
+            console.log(status)
             try {
-                const response = await API.get("/todos");
+                const response = await API.get("/todos", {
+                    params: filters
+                });
                 if (response.data.success) {
                     setTodos(response.data.data)
                 }
@@ -98,10 +110,9 @@ export default function TodosPage() {
             }
         }
 
-        setSelectedTodos([])
 
         getTodos()
-    }, [])
+    }, [filters])
 
 
 
@@ -118,10 +129,10 @@ export default function TodosPage() {
     }
 
     const confirmDeleteTodo = async () => {
-        if (!deleteId) return;
-        setDeleteLoading(true)
-        try {
+        if (!deleteId || deleteLoading) return;
 
+        try {
+            setDeleteLoading(true)
             const response = await API.delete(`/todos/${deleteId}`, {
                 params: {
                     forceDelete,
@@ -152,6 +163,10 @@ export default function TodosPage() {
             }
 
         } catch (err) {
+            setOpenModal(prev => ({
+                ...prev,
+                delete: false,
+            }));
             toast.error(err?.response.data.message);
         } finally {
             setDeleteLoading(false);
@@ -187,12 +202,15 @@ export default function TodosPage() {
 
         } catch (err) {
             console.log(err)
+            toast.error(err?.response.data.message);
+
         }
     }
 
     const hanldeGroupMaking = () => {
 
     }
+
 
 
 
@@ -232,21 +250,23 @@ export default function TodosPage() {
                             />
                         </div>
 
-                        <Select value={status} onValueChange={setStatus}>
+                        <Select value={filters.status} defaultValue={"all"}
+                            onValueChange={(value) => setFilters((prev) => ({
+                                ...prev,
+                                status: value as TodoFilters["status"],
+                                page: 1
+                            }))
+                            }
+                        >
                             <SelectTrigger className="w-full sm:w-48">
-                                {
-                                    status == "all" ? (
-                                        "All Tasks"
-                                    ) : (<SelectValue />)
-                                }
-
+                                <SelectValue className={"capitalize"} placeholder="All Tasks" />
                             </SelectTrigger>
 
                             <SelectContent>
                                 <SelectItem value="all">All Tasks</SelectItem>
-                                <SelectItem value="Pending">Pending</SelectItem>
-                                <SelectItem value="In Progress">In Progress</SelectItem>
-                                <SelectItem value="Completed">Completed</SelectItem>
+                                <SelectItem value="progress">In Progress</SelectItem>
+                                <SelectItem value="incompleted">In Completed</SelectItem>
+                                <SelectItem value="completed">Completed</SelectItem>
                             </SelectContent>
                         </Select>
                     </CardContent>
@@ -277,12 +297,11 @@ export default function TodosPage() {
                             <Table>
                                 <TableHeader className="bg-violet-100 hover:bg-violet-100! ">
                                     <TableRow>
-
                                         <TableHead className="w-15 px-5">
                                             <Checkbox
                                                 className={"cursor-pointer w-5 h-5 border border-violet-400"}
                                                 aria-label="Select all tasks"
-                                                checked={todos.filter((todo) => todo.completed != "completed").length > 0 && todos.filter((todo) => todo.completed != "completed").every((eve) => selectedTodos.includes(eve.id))}
+                                                checked={todos.filter((todo) => todo.completed != "completed").length > 0 && todos.filter((todo) => todo.completed != "completed").every((eve) => selectedTodos.includes(String(eve.id)))}
                                                 onCheckedChange={(checked) => (
                                                     setSelectedTodos(checked ? todos.filter((todo) => todo.completed != "completed").map((todo) => todo.id.toString()) : [])
                                                 )}
@@ -328,10 +347,10 @@ export default function TodosPage() {
                                         </TableHead>
                                         <TableHead className="text-center">Priority</TableHead>
                                         <TableHead>Date</TableHead>
-                                        <TableHead>Shared by</TableHead>
-                                        <TableHead>Shared with</TableHead>
-                                        <TableHead>Status</TableHead>
-                                        <TableHead className="text-right">
+                                        <TableHead className="text-center">Created by</TableHead>
+                                        <TableHead className="text-center">Shared with</TableHead>
+                                        <TableHead className="text-center">Status</TableHead>
+                                        <TableHead className="text-center  px-5">
                                             Actions
                                         </TableHead>
 
@@ -344,7 +363,7 @@ export default function TodosPage() {
                                         loading ? (
                                             <TableRow>
                                                 <TableCell
-                                                    colSpan={7}
+                                                    colSpan={8}
                                                     className="h-24 text-center text-muted-foreground"
                                                 >
                                                     <div className="flex items-center justify-center">
@@ -359,23 +378,24 @@ export default function TodosPage() {
                                                 <TableRow
                                                     key={todo.id}
                                                     data-state={
-                                                        selectedTodos.includes(todo.id) ? "selected" : undefined
+                                                        selectedTodos.includes(String(todo.id)) ? "selected" : undefined
                                                     }
                                                 >
 
                                                     <TableCell className="px-5">
                                                         <Checkbox
-                                                            className={"cursor-pointer w-5 h-5 border border-violet-400"}
+                                                            disabled={todo.completed == "completed"}
+                                                            className={`${todo.completed != "completed" ? "cursor-pointer" : "cursor-not-allowed"} w-5 h-5 border border-violet-400 ${todo.completed == "completed" ? "data-checked:border-yellow-500 data-checked:bg-yellow-500" : ""}`}
                                                             aria-label={`Select ${todo.subject}`}
-                                                            checked={selectedTodos.includes(todo.id) || todo.completed == "completed"}
+                                                            checked={selectedTodos.includes(String(todo.id)) || todo.completed == "completed"}
                                                             onCheckedChange={(checked) => {
-                                                                setSelectedTodos((prev) => checked ? [...prev, todo.id] : prev.filter((id) => id != todo.id))
+                                                                setSelectedTodos((prev) => checked ? [...prev, String(todo.id)] : prev.filter((id) => id != String(todo.id)))
                                                             }}
                                                         />
                                                     </TableCell>
 
-                                                    <TableCell className=" max-w-[250px]">
-                                                        <span className={`block truncate select-none ${(selectedTodos.some((sTodo) => sTodo == todo.id) || todo.completed == "completed") && "line-through text-gray-500"} `}>
+                                                    <TableCell className=" max-w-62.5">
+                                                        <span className={`block truncate select-none ${(selectedTodos.some((sTodo) => sTodo == String(todo.id)) || todo.completed == "completed") && "line-through text-gray-500"} `}>
                                                             {todo.subject}
                                                         </span>
                                                     </TableCell>
@@ -406,29 +426,15 @@ export default function TodosPage() {
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        {todo.shared_by?.length > 0 ? (
-                                                            <AvatarGroup  >
-                                                                {todo.shared_by.map((user) => (
-                                                                    <Avatar key={user.id}>
-                                                                        <AvatarImage
-                                                                            src="https://github.com/shadcn.png"
-                                                                            alt="Shared user"
-                                                                        />
-                                                                        <AvatarFallback>
-                                                                            CN
-                                                                        </AvatarFallback>
-                                                                    </Avatar>
-                                                                ))}
-                                                            </AvatarGroup>
-                                                        ) : (
-                                                            <span className="text-xs text-muted-foreground">
-                                                                —
-                                                            </span>
+                                                        {todo.created_by && (
+                                                            <div className={`mx-auto select-none rounded-full ${todo.created_by == "Me" ? "bg-violet-500" : "bg-yellow-500"} w-8 h-8 flex items-center justify-center text-nowrap overflow-clip text-xs text-white`}>
+                                                                {todo.created_by}
+                                                            </div>
                                                         )}
                                                     </TableCell>
                                                     <TableCell>
                                                         {todo.shared_users?.length > 0 ? (
-                                                            <AvatarGroup  >
+                                                            <AvatarGroup className="justify-center" >
                                                                 {todo.shared_users.map((user) => (
                                                                     <Avatar key={user.id}>
                                                                         <AvatarImage
@@ -442,22 +448,24 @@ export default function TodosPage() {
                                                                 ))}
                                                             </AvatarGroup>
                                                         ) : (
-                                                            <span className="text-xs text-muted-foreground">
+                                                            <div className="text-xs text-center text-muted-foreground">
                                                                 —
-                                                            </span>
+                                                            </div>
                                                         )}
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <Badge className="text-xs font-normal capitalize" variant={
-                                                            todo.completed == "incompleted" ? "destructive" : todo.completed == "completed" ? "success" : todo.completed == "progress" ? "secondary" : "default"
-                                                        }>
-                                                            {todo.completed}
-                                                        </Badge>
+                                                        <div className="flex justify-center">
+                                                            <Badge className="text-xs mx-auto font-normal capitalize" variant={
+                                                                todo.completed == "incompleted" ? "destructive" : todo.completed == "completed" ? "success" : todo.completed == "progress" ? "secondary" : "default"
+                                                            }>
+                                                                {todo.completed}
+                                                            </Badge>
+                                                        </div>
                                                     </TableCell>
 
                                                     <TableCell>
-                                                        <div className="flex items-center justify-end gap-1">
+                                                        <div className="flex items-center justify-center gap-1">
 
                                                             <Button
                                                                 variant="ghost"
@@ -468,21 +476,25 @@ export default function TodosPage() {
                                                                     <EyeIcon size={17} />
                                                                 </Link>
                                                             </Button>
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="icon"
-                                                                aria-label="Edit task"
-                                                            >
-                                                                <Link href={`/todos/${todo.id}/edit`}>
-                                                                    <Pencil size={17} />
-                                                                </Link>
-                                                            </Button>
+                                                            {
+                                                                todo.isOwner && (
+                                                                    <Button
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        aria-label="Edit task"
+                                                                    >
+                                                                        <Link href={`/todos/${todo.id}/edit`}>
+                                                                            <Pencil size={17} />
+                                                                        </Link>
+                                                                    </Button>
+                                                                )
+                                                            }
 
                                                             <Button
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 aria-label="Delete task"
-                                                                onClick={() => handleDeleteTodo(todo.id)}
+                                                                onClick={() => handleDeleteTodo(String(todo.id))}
                                                                 className="text-red-500 hover:bg-red-50 hover:text-red-600"
                                                             >
                                                                 <Trash2 size={17} />
@@ -497,7 +509,7 @@ export default function TodosPage() {
 
                                             <TableRow>
                                                 <TableCell
-                                                    colSpan={7}
+                                                    colSpan={8}
                                                     className="h-24 text-center text-muted-foreground"
                                                 >
                                                     No tasks found.
@@ -507,11 +519,37 @@ export default function TodosPage() {
                                         )}
                                 </TableBody>
                             </Table>
+
                         </div>
 
                     </CardContent >
                 </Card >
-
+                <div className=" mt-5  ">
+                    <Pagination>
+                        <PaginationContent>
+                            <PaginationItem>
+                                <PaginationPrevious href="#" />
+                            </PaginationItem>
+                            <PaginationItem>
+                                <PaginationLink href="#">1</PaginationLink>
+                            </PaginationItem>
+                            <PaginationItem>
+                                <PaginationLink href="#" isActive>
+                                    2
+                                </PaginationLink>
+                            </PaginationItem>
+                            <PaginationItem>
+                                <PaginationLink href="#">3</PaginationLink>
+                            </PaginationItem>
+                            <PaginationItem>
+                                <PaginationEllipsis />
+                            </PaginationItem>
+                            <PaginationItem>
+                                <PaginationNext href="#" />
+                            </PaginationItem>
+                        </PaginationContent>
+                    </Pagination>
+                </div>
 
                 {/* <Drawer swipeDirection="right" open={showMore} onOpenChange={setShowMore}>
                 <DrawerContent>
@@ -548,10 +586,9 @@ export default function TodosPage() {
                     </DialogHeader>
 
                     <DialogFooter className="mt-4 gap-2">
-                        <DialogClose>
-
+                        <DialogClose
+                            className={"bg-yellow-300 font-medium w-25 rounded-lg cursor-pointer"}>
                             Close
-
                         </DialogClose>
 
                         <Button
@@ -560,7 +597,7 @@ export default function TodosPage() {
                             disabled={deleteLoading}
                         >
                             {deleteLoading && <Spinner />}
-                            Delete Task
+                            {forceDelete ? "Yes, delete anyway" : "Delete Task"}
                         </Button>
                     </DialogFooter>
 

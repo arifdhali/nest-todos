@@ -146,8 +146,9 @@ export class TodosService {
 
   async findAll(user: userType, query: FindTodoQueryDto) {
 
-
     const { status, page, perPage } = query;
+
+
     await this.getUser(user);
     let skip = (page - 1) * perPage;
 
@@ -155,7 +156,9 @@ export class TodosService {
       where: {
 
         status: true,
-        completed: status,
+        ...(status && status !== "all" && {
+          completed: status,
+        }),
         OR: [
           {
             user_id: user.sub,
@@ -172,6 +175,12 @@ export class TodosService {
       select: {
         id: true,
         user_id: true,
+        user: {
+          select: {
+            id: true,
+            first_name: true
+          }
+        },
         subject: true,
         description: true,
         created_at: true,
@@ -223,10 +232,7 @@ export class TodosService {
         date: todo.created_at,
         completed: todo.completed,
         priority: todo.priority,
-        shared_by: todo.shareTodos.map((share) => ({
-          id: share.sender.id,
-          name: share.sender.first_name
-        })),
+        created_by: todo.user_id == user.sub ? "Me" : todo.user.first_name,
         shared_users: todo.shareTodos.map((share) => ({
           id: share.receiver.id,
           name: share.receiver.first_name
@@ -248,6 +254,7 @@ export class TodosService {
       }
     })
 
+    console.log(todo)
 
     if (!todo) {
       throw new BadRequestException("Todo not found")
@@ -285,6 +292,7 @@ export class TodosService {
       }
     })
 
+
     return result;
 
   }
@@ -301,6 +309,9 @@ export class TodosService {
       }
     })
 
+    if (todo?.user_id != user.sub) {
+      throw new BadRequestException("You can perform this action only on todos created by you.")
+    }
     if (!todo) {
       throw new BadRequestException("Todo not found")
     }
@@ -322,8 +333,11 @@ export class TodosService {
       };
     }
     await this.prismaService.$transaction(async (tx) => {
-      await tx.todo.delete({
+      await tx.todo.update({
         where: { id },
+        data: {
+          status: false
+        }
       });
     })
 
@@ -371,6 +385,13 @@ export class TodosService {
         }
       }
     })
+
+    let isAllTodoYours = todos.every((todo) => todo.user_id == user.sub);
+
+    if (isAllTodoYours) {
+      throw new BadRequestException("You can perform this action only on todos created by you.")
+    }
+
     if (!todos || todoIDs.length !== todos.length) {
       throw new BadRequestException("Todo not found")
     }

@@ -20,7 +20,7 @@ export class AuthController {
 
 
     private readonly refreshTokenKEY: string = "refresh_token";
-    private readonly cookiesStorePath: string = "/api/auth";
+    private readonly cookiesStorePath: string = "/";
 
     constructor(private readonly authService: AuthService, private readonly configService: ConfigService) { }
 
@@ -101,9 +101,19 @@ export class AuthController {
 
         let newRefresh = await this.authService.refresh(refreshToken);
 
-        let JWT_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
+        let JWT_REFRESH_EXPIRES = this.configService.getOrThrow<string>('JWT_REFRESH_EXPIRES');
+        let JWT_ACCESS_EXPIRES = this.configService.getOrThrow<string>('JWT_LOGIN_EXPIRES');
 
-        let expires = ms(JWT_EXPIRES as StringValue);
+        let expires = ms(JWT_REFRESH_EXPIRES as StringValue);
+        let expiresAccessToken = ms(JWT_ACCESS_EXPIRES as StringValue);
+
+        res.cookie('access_token', newRefresh.access_token, {
+            sameSite: "lax",
+            secure: process.env.NODE_ENV === "production",
+            httpOnly: true,
+            path: "/",
+            maxAge: expiresAccessToken
+        })
 
         res.cookie(this.refreshTokenKEY, newRefresh.refresh_token, {
             sameSite: "lax",
@@ -112,11 +122,12 @@ export class AuthController {
             path: this.cookiesStorePath,
             maxAge: expires
         })
-        console.log('new_ref token', newRefresh.refresh_token)
+
+        console.log('new_ref token', newRefresh)
+
         return {
             message: "Refresh token  rotate successfully",
-            data: { token: newRefresh.access_token }
-
+            data: null
         }
 
     }

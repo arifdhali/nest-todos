@@ -14,15 +14,15 @@ export type User = {
 const getCurrentUser = cache(async (): Promise<User | null> => {
 
     const cookieStore = await cookies();
-    const cookiesHeader = cookieStore.get("access_token")?.value;
-    if (!cookiesHeader) {
+    const accessToken = cookieStore.get("access_token")?.value;
+    if (!accessToken) {
         return null;
     }
 
     try {
         const user = await API.get("/auth/me", {
             headers: {
-                'Authorization': `Bearer ${cookiesHeader}`
+                'Authorization': `Bearer ${accessToken}`
             }
         })
 

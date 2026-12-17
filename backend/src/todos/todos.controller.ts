@@ -40,17 +40,16 @@ export class TodosController {
 
 
 
-  @Get(":id")
+  @Get(":id/edit")
   async findOne(@CurrentUser() user: userType, @Param() params: { id: string }): Promise<MetaResponse> {
     const { id: todoID } = params;
-
     let todo = await this.todosService.findOne(user, todoID);
+
 
     return {
       message: "Todo retrived successfull",
       data: todo
     }
-
   }
 
 
@@ -103,15 +102,15 @@ export class TodosController {
 
 
 
-  // @Patch(":id/edit")
-  // async update(@Param() params: { id: string }, @CurrentUser() user: userType, @Body() body: UpdateTodoDto): Promise<MetaResponse> {
+  @Patch(":id/edit")
+  async update(@Param() params: { id: string }, @CurrentUser() user: userType, @Body() body: UpdateTodoDto): Promise<MetaResponse> {
 
-  //   await this.todosService.update(params, user, body)
+    await this.todosService.update(params, user, body)
 
-  //   return {
-  //     message: "Todo updated successfully",
-  //   }
-  // }
+    return {
+      message: "Todo updated successfully",
+    }
+  }
 
 
 }

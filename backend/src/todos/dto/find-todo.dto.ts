@@ -26,8 +26,8 @@ export class FindTodoQueryDto {
 
 
     @IsOptional()
-    @IsEnum(CompletedState)
-    status?: CompletedState
+    @IsIn([...Object.values(CompletedState), "all"])
+    status?: CompletedState | "all";
 
 
     @IsOptional()

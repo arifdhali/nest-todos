@@ -204,7 +204,7 @@ const MobileToolbarContent = ({
   </>
 )
 
-export function SimpleEditor({ onChange }: { onChange: (content: JSONContent) => void; }) {
+export function SimpleEditor({ onChange, value }: { onChange: (content: JSONContent) => void; value: JSONContent; }) {
   const isMobile = useIsBreakpoint()
   const { height } = useWindowSize()
   const [mobileView, setMobileView] = useState<"main" | "highlighter" | "link">(
@@ -234,9 +234,8 @@ export function SimpleEditor({ onChange }: { onChange: (content: JSONContent) =>
         },
       }),
       Image.configure({
-        resize: { enabled: true },
         inline: false,
-        allowBase64: false,
+        allowBase64: true,
       }),
       HorizontalRule,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
@@ -259,7 +258,7 @@ export function SimpleEditor({ onChange }: { onChange: (content: JSONContent) =>
         onError: (error) => console.error("Upload failed:", error),
       }),
     ],
-    content: "",
+    content: value,
     onUpdate: ({ editor }) => {
       onChange(editor.getJSON())
     }
@@ -269,7 +268,16 @@ export function SimpleEditor({ onChange }: { onChange: (content: JSONContent) =>
     editor,
     overlayHeight: toolbarRef.current?.getBoundingClientRect().height ?? 0,
   })
+  useEffect(() => {
+    if (!editor) return;
 
+    const currentContent = JSON.stringify(editor.getJSON());
+    const newContent = JSON.stringify(value);
+
+    if (currentContent !== newContent) {
+      editor.commands.setContent(value);
+    }
+  }, [editor, value]);
   useEffect(() => {
     if (!isMobile && mobileView !== "main") {
       setMobileView("main")

@@ -86,12 +86,18 @@ export default function AddTodoPage() {
 
     const AddTodoSubmitForm = async (data: AddTodoValues) => {
 
+        console.log(data)
         try {
             const response = await API.post(`todos/create`, data);
 
             if (response.data?.success) {
                 toast.success(response.data?.message);
-                reset();
+                reset({
+                    description: {
+                        type: "doc",
+                        content: []
+                    },
+                });
             }
         } catch (err) {
             if (err?.response?.data.errors) {
@@ -155,7 +161,7 @@ export default function AddTodoPage() {
                                         <Field>
                                             <FieldLabel>Description</FieldLabel>
                                             <Suspense fallback="Loading editor...">
-                                                <SimpleEditor onChange={field.onChange} />
+                                                <SimpleEditor value={field.value} onChange={field.onChange} />
                                             </Suspense>
                                             {fieldState.error && (
                                                 <FieldError>{fieldState.error.message}</FieldError>

@@ -77,7 +77,7 @@ const LoginClient = () => {
                         name="email"
                         control={control}
                         render={({ field, fieldState }) => (
-                            <Field>
+                            <Field >
 
                                 <FieldLabel htmlFor="email">Email address</FieldLabel>
                                 <Input

@@ -1,6 +1,4 @@
 import { ReactNode, Suspense } from "react";
-import Header from "@/components/shared/Header";
-import Footer from "@/components/shared/Footer";
 import getCurrentUser, { User } from "@/lib/get-current-user";
 import AuthUserSync from "@/components/shared/AuthUserSync";
 import { FullScreenLoader } from "@/components/fullScreenLoader";
@@ -25,9 +23,7 @@ async function PublicLayoutFetch({ children }: { children: ReactNode }) {
     <>
 
       <AuthUserSync user={user} />
-      <Header />
       {children}
-      <Footer />
     </>
   )
 }

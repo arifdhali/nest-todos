@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Inter, Poppins } from "next/font/google";
 import "./globals.css";
 import { ReactNode, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner"
@@ -8,7 +8,7 @@ import Script from "next/script";
 import { FullScreenLoader } from "@/components/fullScreenLoader";
 import { AuthProvider } from "@/context/auth-context";
 
-const poppins = Poppins({
+const inter = Inter({
     subsets: ['latin'],
     weight: ["300", "400", "500", "600", "700"]
 });
@@ -23,9 +23,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return (
         <html
             lang="en"
-            className={`${poppins.className}  h-full antialiased`}
+            className={`${inter.className}  h-full antialiased`}
         >
-            <body className="min-h-full flex flex-col">
+            <body className="h-full">
                 <Suspense fallback={<FullScreenLoader />}>
                     <RootLayoutProvider>
                         {children}

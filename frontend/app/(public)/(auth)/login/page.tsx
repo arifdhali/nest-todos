@@ -12,38 +12,36 @@ export const metadata: Metadata = createMetadata({
 export default async function LoginPage() {
     return (
 
-        <div className="max-w-120 mx-auto">
+        <div className="max-w-100  w-full mx-auto border border-gray-200 p-8 rounded-lg bg-white">
             <div className="mb-8 text-center">
 
 
-                <h1 className="text-3xl font-bold tracking-tight">
+                <h1 className="text-2xl font-bold tracking-tight">
                     Welcome back
                 </h1>
 
-                <p className="mt-2 text-sm text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                     Sign in to continue managing your tasks.
                 </p>
             </div>
 
-            <div className="rounded-2xl border bg-card p-6 shadow-sm sm:p-8">
-                <Suspense fallback={<FullScreenLoader />}>
-                    <LoginClient />
-                </Suspense>
 
-                <div className="mt-6 text-center text-sm text-muted-foreground">
-                    {`Don't have an account? `}
-                    <Link
-                        href="/register"
-                        className="font-semibold text-violet-600 hover:underline"
-                    >
-                        Create account
-                    </Link>
-                </div>
+
+            <Suspense fallback={<FullScreenLoader />}>
+                <LoginClient />
+            </Suspense>
+
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+                {`Don't have an account? `}
+                <Link
+                    href="/register"
+                    className="font-semibold text-violet-600 hover:underline"
+                >
+                    Create account
+                </Link>
             </div>
 
-            <p className="mt-6 text-center text-xs text-muted-foreground">
-                By continuing, you agree to our Terms of Service and Privacy Policy.
-            </p>
+
         </div>
     )
 }

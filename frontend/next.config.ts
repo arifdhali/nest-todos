@@ -13,6 +13,15 @@ const nextConfig: NextConfig = {
     },
   },
   allowedDevOrigins: [process.env.NEXT_PUBLIC_CLIENT_HOST as string],
+  async redirects() {
+    return [
+      {
+        source: "/",
+        destination: "/login",
+        permanent: false,
+      },
+    ];
+  }
 };
 
 export default nextConfig;

@@ -33,23 +33,27 @@ import {
     CommandList,
 } from "@/components/ui/command";
 
-import { Check, X, ChevronsUpDown } from "lucide-react";
+import { Check } from "lucide-react";
 import API from "@/lib/api/API";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useParams, useRouter } from "next/navigation";
+import { EditTodos } from "@/types/global";
+import { FullScreenLoader } from "@/components/fullScreenLoader";
 
 export default function EditTodoPage() {
 
     const params = useParams();
     const { id } = params;
-    console.log(params)
     const router = useRouter();
     const [open, setOpen] = useState(false);
-    const [users, setUser] = useState([]);
-    const [search, setSearch] = useState("arif")
+    const [sharedUsers, setSharedUsers] = useState([]);
+    const [todo, setTodo] = useState<Omit<EditTodos, "shared_with">>();
     const [loading, setLoading] = useState(false);
+
+
+
     const { control, handleSubmit, formState, setError, reset } = useForm<AddTodoValues>({
         resolver: zodResolver(addTodoSchema),
         defaultValues: {
@@ -64,28 +68,38 @@ export default function EditTodoPage() {
     });
 
     useEffect(() => {
-
         const getTodo = async () => {
             try {
+                setLoading(true);
 
                 const response = await API.get(`/todos/${id}/edit`);
 
-                if (response.data.data.success) {
+                if (response.data.success) {
+                    const data = response.data.data;
 
-                    console.log(response)
+                    reset({
+                        subject: data.subject,
+                        description: data.description,
+                        priority: data.priority,
+                        shared_with: data.shared_with.map((user) => ({
+                            id: user.id,
+                            read: user.read,
+                            write: user.write,
+                        })),
+                    });
+
+                    setSharedUsers(data.available_users ?? []);
                 }
-
             } catch (err) {
-
+                console.error(err);
+                toast.error("Unable to load todo");
+            } finally {
+                setLoading(false);
             }
+        };
 
-
-        }
-        getTodo();
-
-    }, [id])
-
-
+        if (id) getTodo();
+    }, [id, reset]);
 
 
     const EditTodoSubmitForm = async (data: AddTodoValues) => {
@@ -121,6 +135,10 @@ export default function EditTodoPage() {
     const onInvalid = (errors: FieldErrors<AddTodoValues>) => {
         console.log("ERRORS:", errors);
     };
+
+    if (loading) {
+        return <FullScreenLoader />
+    }
 
     return (
         <div className="p-8">
@@ -243,7 +261,7 @@ export default function EditTodoPage() {
                                                     <div className="flex flex-wrap items-center gap-2 min-h-12 rounded-md border p-2">
 
                                                         {selectedUsers.map((user) => {
-                                                            const selectedUser = users.find((item) => item.id === user.id);
+                                                            const selectedUser = sharedUsers.find((item) => item.id === user.id);
 
                                                             return (
                                                                 <button
@@ -279,7 +297,7 @@ export default function EditTodoPage() {
                                                                                     No users found.
                                                                                 </CommandEmpty>
                                                                                 <CommandGroup heading="Available users">
-                                                                                    {users.map((user) => {
+                                                                                    {sharedUsers.map((user) => {
                                                                                         const isSelected = selectedUsers.some((item) => item.id === user.id);
 
                                                                                         return (

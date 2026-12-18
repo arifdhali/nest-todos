@@ -280,6 +280,14 @@ export class AuthService {
             if (!session) {
                 throw new UnauthorizedException('Somthing went wrong. Please login again');
             }
+
+            let refTokenHased = createHash(this.hashAlog).update(token).digest("hex")
+
+            if (refTokenHased != session.refreshTokenHash) {
+                throw new UnauthorizedException("Please login again!")
+            }
+
+
             if (session.revokedAt != null) {
 
                 // remove this token from the  DB

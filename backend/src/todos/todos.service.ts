@@ -217,7 +217,8 @@ export class TodosService {
       orderBy: [
         {
           priority: "asc"
-        }
+        },
+
       ]
     })
 
@@ -251,46 +252,48 @@ export class TodosService {
       where: {
         id: todo_id,
         user_id: user.sub
+      },
+      select: {
+        id: true,
+        subject: true,
+        description: true,
+        priority: true,
+        shareTodos: {
+          where: {
+            sender_id: user.sub,
+          },
+          select: {
+            reciver_id: true,
+          }
+        }
       }
     })
 
-    console.log(todo)
+
 
     if (!todo) {
       throw new BadRequestException("Todo not found")
     }
 
 
-    let sharedTodoHistory = await this.prismaService.sharedTodosHistory.findMany({
-      where: {
-        todo_id: todo_id
-      },
-      omit: {
-        created_at: true
-      }
-    })
-
-    let normalizeUser = [...new Set(sharedTodoHistory)].map((todo) => todo.user_id);
+    let normalizeSharedUser = [...new Set(todo.shareTodos)].map((todo) => todo.reciver_id);
 
     let sharedUser = await this.prismaService.users.findMany({
       where: {
         id: {
-          in: normalizeUser
+          in: normalizeSharedUser
         }
       },
       select: {
+        id: true,
         first_name: true,
-        last_name: true
       }
     })
-
-    let result = sharedTodoHistory.map((history) => {
-      const { user_id, ...otherData } = history;
-      return {
-        ...otherData,
-        receiver: sharedUser.map((user) => `${user.first_name} ${user.last_name}`)
-      }
-    })
+    const { shareTodos, ...todos } = todo;
+    let result = {
+      ...todos,
+      shared_with: sharedUser
+    }
 
 
     return result;
@@ -379,22 +382,24 @@ export class TodosService {
         id: {
           in: todoIDs
         },
-        user_id: user.sub,
+        // user_id: user.sub,
+        status: true,
         completed: {
           not: updateTodoData.completed
         }
       }
     })
 
-    let isAllTodoYours = todos.every((todo) => todo.user_id == user.sub);
 
-    if (isAllTodoYours) {
-      throw new BadRequestException("You can perform this action only on todos created by you.")
-    }
-
-    if (!todos || todoIDs.length !== todos.length) {
+    if (!todos) {
       throw new BadRequestException("Todo not found")
     }
+
+    let isAllTodoYours = todos.every((todo) => todo.user_id == user.sub);
+    if (!isAllTodoYours) {
+      throw new ForbiddenException("You can perform this action only on todos created by you.")
+    }
+
 
     // todos.forEach((todo) => {
     //   if (todo.completed == "completed") {

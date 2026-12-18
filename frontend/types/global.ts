@@ -27,3 +27,11 @@ export type TodoFilters = {
     perPage: number;
     page: number;
 };
+export interface EditTodos extends Todo {
+    id: number;
+    subject: string;
+    description: string;
+    priority: number;
+    shared_with: sharedUser[]
+}
+

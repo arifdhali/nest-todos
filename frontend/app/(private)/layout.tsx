@@ -4,6 +4,8 @@ import { ReactNode, Suspense } from "react";
 import { FullScreenLoader } from "@/components/fullScreenLoader";
 import getCurrentUser, { User } from "@/lib/get-current-user";
 import { redirect } from "next/navigation";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/app-sidebar";
 
 
 
@@ -28,12 +30,11 @@ async function DashoboardFetching({ children }: { children: ReactNode }) {
     }
 
     return <>
-        <div className="min-h-screen bg-slate-50">
-            <Sidebar />
-            <main className="min-h-screen pl-64">
+        <SidebarProvider>
+            <AppSidebar />
+            <main className="w-full">
+                <SidebarTrigger />
                 {children}
             </main>
-        </div>
-
-    </>;
+        </SidebarProvider></>;
 }

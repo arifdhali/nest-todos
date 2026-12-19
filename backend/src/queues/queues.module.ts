@@ -1,10 +1,11 @@
 import { BullModule } from '@nestjs/bullmq';
-import { Module, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
+import { Global, Module, OnModuleInit, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Redis } from 'ioredis';
 import { queueNameList } from './common.js';
 
 
+@Global()
 @Module({
     imports: [
         BullModule.forRootAsync({

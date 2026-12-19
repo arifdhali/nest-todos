@@ -82,11 +82,14 @@ export class AuthService {
 
             const isUserExists = await this.prismaService.users.findFirst({
                 where: {
+                    email: body.email,
 
-                    OR: [
-                        { email: body.email, },
-                        { phone: body?.phone }
-                    ]
+                    //     OR: [
+                    //     { email: body.email, },
+
+                    //     { phone: body?.phone }
+                    // ]
+                    //     
                 }
             })
             if (isUserExists) {

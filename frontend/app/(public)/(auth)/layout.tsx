@@ -16,8 +16,8 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
 
 async function AuthLayoutRedirction({ children }: { children: ReactNode }) {
     const user = await getCurrentUser();
-    if (!!user) {
-        redirect("/");
+    if (user) {
+        redirect("/dashboard");
     }
     return (
         <div id="auth" className="flex  items-center h-[inherit]">

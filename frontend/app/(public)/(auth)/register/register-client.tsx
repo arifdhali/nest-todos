@@ -87,7 +87,7 @@ export default function RegisterClient() {
                     })
                 })
             } else {
-                toast.error(err?.response.data.message);
+                toast.error(err?.response?.data.message || "Something went wrong!");
 
             }
         }
@@ -155,7 +155,7 @@ export default function RegisterClient() {
                             </Field>
                         )}
                     />
-                    <Controller
+                    {/* <Controller
                         name="dob"
                         control={control}
                         render={({ field }) => (
@@ -266,7 +266,7 @@ export default function RegisterClient() {
                                     </FieldError>
                                 )}
                             </Field>
-                        )} />
+                        )} /> */}
                     <Button
                         type="submit"
                         disabled={formState.isSubmitting}

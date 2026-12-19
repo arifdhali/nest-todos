@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
 import {
     LayoutDashboard,
     CheckSquare,
-    Plus,
     FolderKanban,
     ChevronRight,
+    type LucideIcon,
 } from "lucide-react";
 
 import Link from "next/link";
@@ -31,18 +33,37 @@ import {
     CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 
-const menuItems = [
+type NavLink = {
+    title: string;
+    href: string;
+};
+
+type MenuItem = | {
+    id: string;
+    title: string;
+    icon: LucideIcon;
+    href: string;
+} | {
+    id: string;
+    title: string;
+    icon: LucideIcon;
+    children: NavLink[];
+};
+
+const menuItems: MenuItem[] = [
     {
+        id: "dashboard",
         title: "Dashboard",
         href: "/dashboard",
         icon: LayoutDashboard,
     },
     {
+        id: "projects",
         title: "My Projects",
         icon: FolderKanban,
         children: [
             {
-                title: "Project",
+                title: "All Projects",
                 href: "/projects",
             },
             {
@@ -52,63 +73,83 @@ const menuItems = [
         ],
     },
     {
+        id: "tasks",
         title: "My Tasks",
-        href: "/todos",
         icon: CheckSquare,
-    },
-    {
-        title: "Add Task",
-        href: "/todos/new",
-        icon: Plus,
+        children: [
+            {
+                title: "All Tasks",
+                href: "/todos",
+            },
+            {
+                title: "Add Task",
+                href: "/todos/new",
+            },
+        ],
     },
 ];
 
+const routes = menuItems.flatMap((item) =>
+    "children" in item ? item.children.map((child) => child.href) : [item.href]
+)
+
 export function AppSidebar() {
     const pathname = usePathname();
+    const activeRoute = routes.find((href) => pathname === href || pathname.startsWith(`${href}/`));
+    const activeParent = menuItems.find((item) => "children" in item && item.children.some((child) => child.href === activeRoute));
+
+
+    const [menuState, setMenuState] = useState<{ pathname: string; id: string | null; } | null>(null);
+    const openMenu = menuState?.pathname === pathname ? menuState.id : activeParent?.id ?? null;
+
+    const handleMenuChange = (id: string | null) => {
+        setMenuState({ pathname, id });
+    };
 
     return (
         <Sidebar>
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>
-                        TaskFlow
+                        Workspace
                     </SidebarGroupLabel>
 
                     <SidebarGroupContent>
                         <SidebarMenu>
                             {menuItems.map((item) => {
-                                const href = !!item.children?.length;
-                                const isActive = href ? item.children!.some((child) => pathname === child.href || pathname.startsWith(`${child.href}/`))
-                                    : pathname === item.href ||
-                                    pathname.startsWith(`${item.href}/`);
+                                const Icon = item.icon;
 
-                                if (href) {
+                                if ("children" in item) {
+                                    const isActive = activeParent?.id === item.id;
+                                    const isOpen = openMenu === item.id;
+
                                     return (
-                                        <Collapsible
-                                            key={item.title}
-                                            defaultOpen={isActive}
-                                            className="group/collapsible"
-                                        >
-                                            <SidebarMenuItem  >
-                                                <CollapsibleTrigger >
-                                                    <SidebarMenuButton
-                                                        tooltip={item.title}
-                                                        isActive={isActive}
-                                                    >
-                                                        <FolderKanban />
-                                                        <span>{item.title}</span>
-                                                        <ChevronRight className="ml-auto transition-transform group-data-[state=open]/collapsible:rotate-90" />
-                                                    </SidebarMenuButton>
+                                        <SidebarMenuItem key={item.id}>
+                                            <Collapsible
+                                                open={isOpen}
+                                                onOpenChange={(open) =>
+                                                    handleMenuChange(open ? item.id : null)
+                                                }
+                                            >
+                                                <CollapsibleTrigger
+                                                    render={
+                                                        <SidebarMenuButton
+                                                            tooltip={item.title}
+                                                            isActive={isActive}
+                                                        />
+                                                    }
+                                                >
+                                                    <Icon />
+
+                                                    <span>{item.title}</span>
+
+                                                    <ChevronRight className={`ml-auto transition-transform duration-200 ${isOpen ? "rotate-90" : "rotate-0"}`} />
                                                 </CollapsibleTrigger>
 
                                                 <CollapsibleContent>
                                                     <SidebarMenuSub>
-                                                        {item.children!.map((child) => {
-                                                            const childActive =
-                                                                pathname === child.href ||
-                                                                pathname.startsWith(
-                                                                    `${child.href}/`
-                                                                );
+                                                        {item.children.map((child) => {
+                                                            const childActive = activeRoute === child.href;
 
                                                             return (
                                                                 <SidebarMenuSubItem
@@ -116,34 +157,45 @@ export function AppSidebar() {
                                                                 >
                                                                     <SidebarMenuSubButton
                                                                         isActive={childActive}
+                                                                        render={
+                                                                            <Link
+                                                                                href={child.href}
+                                                                                aria-current={pathname === child.href ? "page" : undefined}
+                                                                            />
+                                                                        }
                                                                     >
-                                                                        <Link href={child.href}>
-                                                                            <span>{child.title}</span>
-                                                                        </Link>
+                                                                        <span>{child.title}</span>
                                                                     </SidebarMenuSubButton>
                                                                 </SidebarMenuSubItem>
                                                             );
                                                         })}
                                                     </SidebarMenuSub>
                                                 </CollapsibleContent>
-                                            </SidebarMenuItem>
-                                        </Collapsible>
+                                            </Collapsible>
+                                        </SidebarMenuItem>
                                     );
                                 }
 
-                                const Icon = item.icon!;
-
                                 return (
-                                    <SidebarMenuItem key={item.href}>
+                                    <SidebarMenuItem key={item.id}>
                                         <SidebarMenuButton
-
-                                            isActive={isActive}
                                             tooltip={item.title}
+                                            isActive={activeRoute === item.href}
+                                            render={
+                                                <Link
+                                                    href={item.href}
+                                                    onClick={() => handleMenuChange(null)}
+                                                    aria-current={
+                                                        pathname === item.href
+                                                            ? "page"
+                                                            : undefined
+                                                    }
+                                                />
+                                            }
                                         >
-                                            <Link href={item.href!}>
-                                                <Icon />
-                                                <span>{item.title}</span>
-                                            </Link>
+                                            <Icon />
+
+                                            <span>{item.title}</span>
                                         </SidebarMenuButton>
                                     </SidebarMenuItem>
                                 );

@@ -3,19 +3,18 @@ import { z } from "zod";
 export const registerSchema = z.object({
     first_name: z
         .string()
-        .trim()
-        .min(2, "First name must contain at least 2 characters")
-        .max(50, "First name is too long"),
+        .nonempty("First name is required")
+        .trim(),
 
     last_name: z
         .string()
-        .trim()
-        .min(2, "Last name must contain at least 2 characters")
-        .max(50, "Last name is too long"),
+        .nonempty("Last name is required")
+        .trim(),
 
     email: z
         .string()
         .trim()
+        .nonempty("Email name is required")
         .email("Please enter a valid email address"),
 
     dob: z.string().nullable().optional(),

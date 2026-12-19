@@ -5,7 +5,7 @@ model Users {
   last_name         String?
   email             String               @unique
   dob               DateTime?
-  phone             String?              @unique
+  phone             String?
   country_code      String?
   address           String?              @db.Text
   preferences       Json
@@ -20,7 +20,6 @@ model Users {
   todo              Todo[]
   userSession       UserSession[]
 
+  @@index([first_name, last_name])
   @@map("users")
-
-  @@index([first_name,last_name])
 }

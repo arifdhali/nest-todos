@@ -48,7 +48,7 @@ const LoginClient = () => {
             if (loginResponse.success) {
                 toast.success(loginResponse.message);
                 reset();
-                router.push("/dashboard")
+                router.replace("/dashboard")
             }
         } catch (err) {
             console.log(err)
@@ -70,7 +70,7 @@ const LoginClient = () => {
 
     return (
 
-        <form noValidate className="space-y-5" onSubmit={handleSubmit(loginSubmit)}>
+        <form className="space-y-5" onSubmit={handleSubmit(loginSubmit)}>
             <FieldSet>
                 <FieldGroup>
                     <Controller

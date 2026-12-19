@@ -21,20 +21,20 @@ export class RegisterDto {
 
     @IsOptional()
     @IsString()
-    @MinLength(10, {
-        message: "Phone number must be at least 10 characters",
-    })
-    @MaxLength(15, {
-        message: "Phone number cannot exceed 15 characters",
-    })
+    // @MinLength(10, {
+    //     message: "Phone number must be at least 10 characters",
+    // })
+    // @MaxLength(15, {
+    //     message: "Phone number cannot exceed 15 characters",
+    // })
     phone?: string;
 
-    @ValidateIf((o) => o.phone !== undefined && o.phone !== null && o.phone !== "")
+    // @ValidateIf((o) => o.phone !== undefined && o.phone !== null && o.phone !== "")
     @IsString()
-    @IsNotEmpty({ message: "Country code is required when phone is provided" })
+    @IsOptional({ message: "Country code is required when phone is provided" })
     country_code?: string;
 
-    @IsNotEmpty()
+    // @IsNotEmpty()
     @IsString()
     address?: string;
 

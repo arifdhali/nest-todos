@@ -15,7 +15,7 @@ import redisConfig from "./config/redis.config.js"
 import { MailModule } from './mail/mail.module.js';
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, load: [redisConfig] }),
+    ConfigModule.forRoot({ isGlobal: true, expandVariables: true, load: [redisConfig] }),
     ...(process.env.ENABLE_QUEUES == 'true' ? [QueuesModule] : []),
     ScheduleModule.forRoot({ cronJobs: true }),
     AuthModule,

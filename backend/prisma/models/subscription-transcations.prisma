@@ -1,7 +1,6 @@
 model SubscriptionsTranscations {
-    id String @id @default(uuid())
+  id              String @id @default(uuid())
+  subscriptionsId Int
 
-    subscriptionsId Int
-
-    @@map("subscriptions_transcations")
+  @@map("subscriptions_transcations")
 }

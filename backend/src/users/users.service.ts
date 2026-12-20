@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { userType } from '../common/constant/constant.js';
@@ -8,6 +8,32 @@ import { PrismaService } from '../prismaConfig/prisma.service.js';
 export class UsersService {
   constructor(private readonly prismaService: PrismaService) { }
 
+
+
+  async findByID(user: number) {
+
+    try {
+      let isUser = await this.prismaService.users.findFirst({
+        where: {
+          id: user,
+          status: true
+        },
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          email: true
+        }
+      })
+
+      if (!isUser) {
+        throw new NotFoundException("User not found")
+      }
+
+    } catch (err) {
+      throw err;
+    }
+  }
 
   async findAllUsers(userId: any) {
 

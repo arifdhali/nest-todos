@@ -1,0 +1,18 @@
+model Projects {
+    id          String   @id @default(uuid())
+    title       String   @unique
+    description String?
+    budget      Decimal  @db.Decimal(12, 2)
+    startDate   DateTime @default(now())
+    endDate     DateTime @default(now())
+    status      Boolean  @default(false)
+
+    created_at DateTime @default(now())
+    updated_at DateTime @default(now())
+
+    projectsAssigned ProjectsAssigned[]
+
+    @@index([title])
+    @@index([startDate, endDate])
+    @@map("projects")
+}

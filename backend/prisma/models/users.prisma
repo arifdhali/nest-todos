@@ -20,6 +20,8 @@ model Users {
   todo              Todo[]
   userSession       UserSession[]
 
+  MemberAssignedProject ProjectsAssigned[]
+
   @@index([first_name, last_name])
   @@map("users")
 }

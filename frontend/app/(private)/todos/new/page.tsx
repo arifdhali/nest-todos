@@ -39,6 +39,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { isAxiosError } from "axios";
 
 export default function AddTodoPage() {
     const router = useRouter();
@@ -99,16 +100,23 @@ export default function AddTodoPage() {
                     },
                 });
             }
-        } catch (err) {
-            if (err?.response?.data.errors) {
-                Object.entries(err.response.data.errors).forEach(([key, msg]) => {
-                    setError(key, {
-                        type: "server",
-                        message: msg
+        } catch (err: unknown) {
+            if (isAxiosError(err)) {
+
+                if (err?.response?.data.errors) {
+                    Object.entries(err.response.data.errors).forEach(([key, msg]) => {
+                        setError(key as keyof AddTodoValues, {
+                            type: "server",
+                            message: String(msg)
+                        })
                     })
-                })
+                } else {
+                    toast.error(err?.response?.data.message);
+
+                }
             } else {
-                toast.error(err?.response.data.message);
+
+                toast.error("Something went wrong");
 
             }
         }

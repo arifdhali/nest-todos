@@ -13,6 +13,7 @@ import { QueuesModule } from './queues/queues.module.js';
 import { RecaptchaModule } from './recaptcha/recaptcha.module.js';
 import redisConfig from "./config/redis.config.js"
 import { MailModule } from './mail/mail.module.js';
+import { ProjectsModule } from './projects/projects.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, expandVariables: true, load: [redisConfig] }),
@@ -26,6 +27,7 @@ import { MailModule } from './mail/mail.module.js';
     RazorpayModule,
     RecaptchaModule,
     MailModule,
+    ProjectsModule,
 
   ],
   controllers: [AppController,],

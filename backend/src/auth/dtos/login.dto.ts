@@ -14,7 +14,7 @@ export class LoginDto {
     })
     password: string;
 
-    // @IsNotEmpty()
-    // @IsString()
-    // recaptcha_token: string;
+    @IsNotEmpty()
+    @IsString()
+    recaptcha_token: string;
 }

@@ -186,16 +186,16 @@ export class AuthService {
 
         try {
 
-            // let recaptchaPayload: verifyCaptch = {
-            //     token: body.recaptcha_token,
-            //     action: whoomUsedCaptcha.login
-            // }
-            // let recaptchResult = await this.recaptcha.verify(recaptchaPayload)
+            let recaptchaPayload: verifyCaptch = {
+                token: body.recaptcha_token,
+                action: whoomUsedCaptcha.login
+            }
+            let recaptchResult = await this.recaptcha.verify(recaptchaPayload)
 
-            // recaptcha 
-            // if (!recaptchResult) {
-            //     throw new ServiceUnavailableException("Recaptcha validation failed")
-            // }
+            // recaptcha
+            if (!recaptchResult) {
+                throw new ServiceUnavailableException("Recaptcha validation failed")
+            }
 
             let isUser = await this.prismaService.users.findFirst({
                 where: {

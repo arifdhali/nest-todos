@@ -1,3 +1,4 @@
+import { Type } from 'class-transformer';
 import {
     IsString,
     IsNotEmpty,
@@ -6,7 +7,10 @@ import {
     IsDateString,
     MinLength,
     MaxLength,
-    Matches
+    Matches,
+    Min,
+    IsInt,
+    Max
 } from 'class-validator';
 
 export class CreateProjectDto {
@@ -19,7 +23,6 @@ export class CreateProjectDto {
 
     @IsOptional()
     @IsString()
-    @MaxLength(191)
     description?: string;
 
     @IsString()
@@ -40,4 +43,29 @@ export class CreateProjectDto {
     @IsOptional()
     @IsBoolean()
     status?: boolean = false;
+}
+
+
+export class ProjectsQueryDto {
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(1)
+    @Max(100)
+    perPage: number = 10;
+
+    @IsOptional()
+    @Type(() => Number)
+    @IsInt()
+    @Min(1)
+    page: number = 1;
+
+
+    @IsOptional()
+    status?: false;
+
+
+    @IsOptional()
+    @IsString()
+    search?: string;
 }

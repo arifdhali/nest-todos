@@ -13,6 +13,7 @@ const descriptionSchema = z.object({
 })
 export const addTodoSchema = z.object({
     subject: z.string().trim().min(1, "Subject is required"),
+    project_id: z.string().nonempty("Select a project name"),
     description: descriptionSchema,
     shared_with: z.array(sharedPermissionSchema).optional(),
     priority: z

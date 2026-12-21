@@ -19,6 +19,10 @@ export class CreateTodoDto {
     @IsString()
     subject: string;
 
+    @IsNotEmpty()
+    @IsString()
+    project_id: string;
+
     @IsOptional()
     @IsObject()
     description?: Record<string, any>;

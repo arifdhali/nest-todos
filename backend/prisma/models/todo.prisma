@@ -1,6 +1,7 @@
 model Todo {
   id           String               @id @default(uuid())
   user_id      Int
+  project_id String
   subject      String
   description  Json?
   shareable    Boolean              @default(false)
@@ -13,6 +14,7 @@ model Todo {
   shareTodos   SharedTodos[]
   history      SharedTodosHistory[]
   user         Users                @relation(fields: [user_id], references: [id])
+  projects Projects @relation(fields: [project_id],references: [id])
 
   @@index([user_id, created_at])
   @@index([user_id, completed])

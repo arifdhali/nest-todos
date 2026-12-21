@@ -34,4 +34,25 @@ export interface EditTodos extends Todo {
     priority: number;
     shared_with: sharedUser[]
 }
+export interface ProjectInit {
+    id: string;
+    title: string;
+    status: boolean;
+    project_status: string;
+}
+
+interface Members {
+    id: number;
+    first_name: string;
+}
+
+export interface ProjectWithMembers extends ProjectInit {
+    members: Members[];
+}
+
+export interface AllProjects {
+    not_assigned: ProjectInit[];
+    assigned: ProjectWithMembers[];
+    completed: ProjectWithMembers[];
+}
 

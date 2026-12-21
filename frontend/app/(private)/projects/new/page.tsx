@@ -29,17 +29,12 @@ import {
 } from "@/lib/validation/project.schema";
 
 import API from "@/lib/api/API";
+import moment from "moment";
 
 export default function AddProjectPage() {
 
     const router = useRouter();
 
-    const today = new Date();
-    const currentDate = [
-        today.getFullYear(),
-        String(today.getMonth() + 1).padStart(2, "0"),
-        String(today.getDate()).padStart(2, "0")
-    ].join("-");
 
     const {
         control,
@@ -54,8 +49,8 @@ export default function AddProjectPage() {
             title: "",
             description: "",
             budget: "",
-            startDate: currentDate,
-            endDate: currentDate,
+            startDate: moment(new Date()).format("YYYY-MM-DD"),
+            endDate: moment(new Date()).format("YYYY-MM-DD"),
             status: false
         }
     });
@@ -74,7 +69,7 @@ export default function AddProjectPage() {
             if (response.data?.success) {
                 toast.success(response.data?.message || "Project created successfully");
                 reset();
-                router.push("/dashboard/projects");
+                router.push("/projects");
             }
 
         } catch (err: unknown) {
@@ -145,20 +140,11 @@ export default function AddProjectPage() {
             {/* Project Form */}
 
             <Card className="">
-
                 <CardContent className="p-6 sm:p-8">
-
-                    <form
-                        onSubmit={handleSubmit(addProjectSubmitForm)}
-                        className="space-y-6"
-                    >
+                    <form onSubmit={handleSubmit(addProjectSubmitForm)} className="space-y-6">
 
                         <FieldSet>
-
                             <FieldGroup>
-
-                                {/* Project Title */}
-
                                 <Controller
                                     name="title"
                                     control={control}

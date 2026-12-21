@@ -66,6 +66,7 @@ export class TodosService {
 
       let todo = await tx.todo.create({
         data: {
+          project_id: createTodoDto.project_id,
           user_id: user.sub,
           subject: createTodoDto.subject,
           description: createTodoDto.description,

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `projects` ADD COLUMN `project_status` ENUM('PENDING', 'ASSIGNED', 'COMPLETED') NOT NULL DEFAULT 'PENDING';

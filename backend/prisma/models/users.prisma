@@ -21,6 +21,7 @@ model Users {
   userSession       UserSession[]
 
   MemberAssignedProject ProjectsAssigned[]
+  Projects Projects[]
 
   @@index([first_name, last_name])
   @@map("users")

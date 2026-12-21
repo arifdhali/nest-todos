@@ -38,19 +38,32 @@ import API from "@/lib/api/API";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { isAxiosError } from "axios";
-
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { Projects } from "@/types/global";
 export default function AddTodoPage() {
-    const router = useRouter();
+
+    const newURL = useSearchParams();
+    const projectID = newURL.get("id");
+
     const [open, setOpen] = useState(false);
     const [users, setUser] = useState([]);
+    const [projects, setProjects] = useState<Pick<Projects, "id" | "title">[]>([]);
     const [search, setSearch] = useState("arif")
     const [loading, setLoading] = useState(false);
-    const { control, handleSubmit, formState, setError, reset } = useForm<AddTodoValues>({
+
+    const { control, handleSubmit, formState, setError, reset, setValue } = useForm<AddTodoValues>({
         resolver: zodResolver(addTodoSchema),
         defaultValues: {
             subject: "",
+            project_id: projectID ?? "",
             description: {
                 type: "doc",
                 content: []
@@ -60,34 +73,57 @@ export default function AddTodoPage() {
         }
     });
 
-    const getUsers = async () => {
-        setLoading(true)
 
-        try {
-            const response = await API.get(`/users`, {
-                params: {
-                    name: search
+
+    useEffect(() => {
+
+        const fetchInitData = async () => {
+            setLoading(true)
+
+            try {
+                const [userResponse, projectResponse] = await Promise.all([
+                    API.get(`/users`, {
+                        params: {
+                            name: search
+                        }
+                    }),
+                    API.get(`/projects`, {
+
+                    }),
+                ])
+
+                if (userResponse.data.success) {
+                    setUser(userResponse.data?.data)
                 }
-            });
 
-            if (response.data.success) {
-                setUser(response.data?.data)
+                if (projectResponse.data.success) {
+                    setProjects(projectResponse.data?.data);
+                }
+
+
+
+
+            } catch (err: unknown) {
+                toast.error(err?.response.data.message);
+
+            } finally {
                 setLoading(false)
             }
-        } catch (err: unknown) {
-            toast.error(err?.response.data.message);
-
-        } finally {
-            setLoading(false)
         }
-    }
-    useEffect(() => {
-        getUsers()
+        fetchInitData()
     }, [])
+
+    useEffect(() => {
+        if (projectID) {
+            setValue("project_id", projectID, {
+                shouldValidate: true,
+                shouldDirty: true,
+            });
+        }
+    }, [projectID, setValue]);
 
     const AddTodoSubmitForm = async (data: AddTodoValues) => {
 
-        console.log(data)
         try {
             const response = await API.post(`todos/create`, data);
 
@@ -146,22 +182,68 @@ export default function AddTodoPage() {
 
                         <FieldSet className="space-y-5">
                             <FieldGroup>
-                                <Controller
-                                    name="subject"
-                                    control={control}
-                                    render={({ field, fieldState }) => (
-                                        <Field>
-                                            <FieldLabel>Task Title <span className="text-red-600">*</span></FieldLabel>
-                                            <Input
-                                                {...field}
-                                                id="subject"
-                                                placeholder="e.g. Complete dashboard UI" />
-                                            {fieldState.error && (
-                                                <FieldError>{fieldState.error.message}</FieldError>
-                                            )}
-                                        </Field>
-                                    )}
-                                />
+                                <div className="grid gap-3 grid-cols-2">
+                                    <Controller
+                                        name="subject"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <Field>
+                                                <FieldLabel>Task Title <span className="text-red-600">*</span></FieldLabel>
+                                                <Input
+                                                    {...field}
+                                                    id="subject"
+                                                    placeholder="e.g. Complete dashboard UI" />
+                                                {fieldState.error && (
+                                                    <FieldError>{fieldState.error.message}</FieldError>
+                                                )}
+                                            </Field>
+                                        )}
+                                    />
+                                    <Controller
+                                        name="project_id"
+                                        control={control}
+                                        render={({ field, fieldState }) => {
+
+                                            const selectedTitle = projects.find((project) => project.id == field.value)
+
+                                            return (
+                                                <Field>
+                                                    <FieldLabel>
+                                                        Project Title <span className="text-red-600">*</span>
+                                                    </FieldLabel>
+
+                                                    <Select
+                                                        value={field.value ?? ""}
+                                                        onValueChange={field.onChange}
+                                                    >
+                                                        <SelectTrigger className="w-full">
+                                                            <SelectValue placeholder="Select a project">
+                                                                {selectedTitle?.title ?? <Spinner className="text-violet-600 mx-auto" />}
+                                                            </SelectValue>
+                                                        </SelectTrigger>
+
+                                                        <SelectContent>
+                                                            {projects.map((project) => (
+                                                                <SelectItem
+                                                                    key={project.id}
+                                                                    value={project.id}
+                                                                >
+                                                                    {project.title}
+                                                                </SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+
+                                                    {fieldState.error && (
+                                                        <FieldError>
+                                                            {fieldState.error.message}
+                                                        </FieldError>
+                                                    )}
+                                                </Field>
+                                            )
+                                        }}
+                                    />
+                                </div>
                                 <Controller
                                     name="description"
                                     control={control}

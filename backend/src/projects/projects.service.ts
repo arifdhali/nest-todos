@@ -1,8 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
 import { userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
+import { ProjectStatus, UpdateProjectDto } from './dto/update-project.dto.js';
 
 @Injectable()
 export class ProjectsService {
@@ -41,7 +42,6 @@ export class ProjectsService {
         let project = await this.prismaService.projects.findFirst({
             where: {
                 id,
-                status: true
             },
             select: {
                 id: true,
@@ -191,12 +191,70 @@ export class ProjectsService {
 
     }
 
+    async update(user: userType, data: UpdateProjectDto, projectID: string) {
+
+
+        await this.userServices.findByID(user.sub);
+        let isProjectExits = await this.prismaService.projects.findFirst({
+            where: {
+                id: projectID
+            }
+        });
+        if (!isProjectExits) {
+            throw new NotFoundException("Projects is not found.");
+        }
+        const { project_status, ...rest } = data;
+
+        console.log(data)
+        // let updated = await this.prismaService.projects.update({
+        //     where: {
+        //         id: projectID
+        //     },
+        //     data
+
+        // });
+
+        // return updated
+    }
+    async viewProject(user: userType, projectID: string) {
+        await this.userServices.findByID(user.sub)
+
+        let project = await this.prismaService.projects.findFirst({
+            where: {
+                id: projectID,
+                projectsAssigned: {
+                    some: {}
+                }
+            },
+            include: {
+                todo: true,
+                users: true
+            }
+        })
+
+        return project
+    }
+    async remove(user: userType, projectID: string, confirmDelete: boolean = false) {
+
+        await this.userServices.findByID(user.sub)
+
+        const isProjectsHas = await this.prismaService.projects.findMany({
+            where: {
+                id: projectID,
+                project_status: "ASSIGNED",
+                todo: {
+                    some: {}
+                },
+
+            },
+        });
+
+        console.log(isProjectsHas)
+    }
 
 
     async assignedMembersToProject() { }
     async unAssignedMembersFromProject() { }
-    async update() { }
-    async remove() { }
 
 
 }

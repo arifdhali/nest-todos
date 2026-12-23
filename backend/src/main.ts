@@ -21,6 +21,7 @@ async function bootstrap() {
       allowedHeaders: ['Content-Type', 'Authorization', 'Accept'],
       credentials: true,
     });
+    app.useSecurityHeaders()
     app.use(cookieParser());
     app.setGlobalPrefix("api", {
       exclude: ['/health']

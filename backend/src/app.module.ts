@@ -14,6 +14,7 @@ import { RecaptchaModule } from './recaptcha/recaptcha.module.js';
 import redisConfig from "./config/redis.config.js"
 import { MailModule } from './mail/mail.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { MembersModule } from './members/members.module.js';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true, expandVariables: true, load: [redisConfig] }),
@@ -28,6 +29,7 @@ import { ProjectsModule } from './projects/projects.module.js';
     RecaptchaModule,
     MailModule,
     ProjectsModule,
+    MembersModule,
 
   ],
   controllers: [AppController,],

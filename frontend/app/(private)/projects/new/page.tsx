@@ -109,8 +109,6 @@ export default function AddProjectPage() {
     return (
         <div className="p-4 md:p-8">
 
-            {/* Header */}
-
             <div className="mb-8">
 
                 <div className="flex items-center gap-3">
@@ -136,8 +134,6 @@ export default function AddProjectPage() {
                 </div>
 
             </div>
-
-            {/* Project Form */}
 
             <Card className="">
                 <CardContent className="p-6 sm:p-8">
@@ -177,8 +173,6 @@ export default function AddProjectPage() {
                                     )}
                                 />
 
-                                {/* Description */}
-
                                 <Controller
                                     name="description"
                                     control={control}
@@ -213,8 +207,6 @@ export default function AddProjectPage() {
 
                                     )}
                                 />
-
-                                {/* Budget and Status */}
 
                                 <div className="grid gap-5 md:grid-cols-2">
 
@@ -299,8 +291,6 @@ export default function AddProjectPage() {
 
                                 </div>
 
-                                {/* Project Timeline */}
-
                                 <div className="grid gap-5 md:grid-cols-2">
 
                                     <Controller
@@ -367,9 +357,35 @@ export default function AddProjectPage() {
                                         )}
                                     />
 
-                                </div>
+                                    <Controller
+                                        name="attachment"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <Field data-invalid={fieldState.invalid}>
+                                                <FieldLabel htmlFor={field.name}>
+                                                    Attachment
+                                                </FieldLabel>
 
-                                {/* Form Actions */}
+                                                <Input
+                                                    id={field.name}
+                                                    name={field.name}
+                                                    type="file"
+                                                    ref={field.ref}
+                                                    onBlur={field.onBlur}
+                                                    aria-invalid={fieldState.invalid}
+                                                    onChange={(e) =>
+                                                        field.onChange(e.target.files?.[0] ?? null)
+                                                    }
+                                                />
+
+                                                {fieldState.invalid && (
+                                                    <FieldError errors={[fieldState.error]} />
+                                                )}
+                                            </Field>
+                                        )}
+                                    />
+
+                                </div>
 
                                 <div className="flex justify-end gap-3
                                       pt-6">

@@ -1,6 +1,6 @@
 "use client"
 import API from '@/lib/api/API';
-import { AllProjects, Lane, ProjectInit, } from '@/types/global';
+import { AllProjects } from '@/types/global';
 import { isAxiosError } from 'axios';
 import React, { useEffect, useState } from 'react'
 import { toast } from 'sonner';
@@ -8,17 +8,12 @@ import Link from "next/link";
 import {
     Plus,
     Search,
-    Pencil,
-    Trash2,
-    TicketCheckIcon,
-    InfoIcon,
-    EyeIcon,
     AlertTriangle,
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+
 import {
     Card,
     CardContent,
@@ -29,78 +24,25 @@ import {
     SelectItem,
     SelectTrigger,
     SelectValue,
-    SelectGroup
 } from "@/components/ui/select";
 
 
 
-import { AllTodos, TodoFilters } from "@/types/global";
+import { TodoFilters } from "@/types/global";
 import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BoardLane, LaneType } from '@/components/BoardLane';
-const lanes: Lane[] = [
-    {
-        id: "todo",
-        title: "To do",
-        tasks: [
-            {
-                id: "1",
-                title: "Prepare quarterly report",
-                department: "Finance",
-                dueDate: "28 Dec",
-            },
-            {
-                id: "2",
-                title: "Call new supplier",
-                department: "Purchasing",
-                dueDate: "23 Dec",
-            },
-        ],
-    },
-    {
-        id: "progress",
-        title: "In progress",
-        tasks: [
-            {
-                id: "3",
-                title: "Update price list",
-                department: "Sales",
-                dueDate: "22 Dec",
-            },
-            {
-                id: "4",
-                title: "Onboard new employee",
-                department: "HR",
-                dueDate: "4 Jan",
-            },
-        ],
-    },
-    {
-        id: "completed",
-        title: "Completed",
-        tasks: [
-            {
-                id: "5",
-                title: "Send client invoices",
-                department: "Accounts",
-                dueDate: "18 Dec",
-            },
-        ],
-    },
-];
+import { BoardLane, DraggedProject, LaneType, } from '@/components/BoardLane';
+
 
 
 const Page = () => {
     const [projects, setProjects] = useState<AllProjects>();
     const [search, setSearch] = useState("");
     const [forceDelete, setForceDelete] = useState(false);
-    const [selectedTodos, setSelectedTodos] = useState<string[]>([]);
-    const [openModal, setOpenModal] = useState({
-        delete: false
-    })
+    const [selectedProject, setSelectedProject] = useState<{ projectID: string } | null>(null);
+
     const delteDefaultMsg = "Are you sure you want to delete this task"
     const [deleteModalContent, setDeleteModalContent] = useState(delteDefaultMsg);
-    const [deleteId, setDeleteId] = useState<string>("");
     const [deleteLoading, setDeleteLoading] = useState(false)
     const [loading, setLoading] = useState(true)
     const [filters, setFilters] = useState<TodoFilters>({
@@ -110,9 +52,11 @@ const Page = () => {
         page: 1
     })
 
+
+    const [draggedProject, setDraggedProject] = useState<DraggedProject | null>(null);
+    const [pendingMove, setPendingMove] = useState<{ projectId: string; from: LaneType; to: LaneType } | null>(null);
+
     useEffect(() => {
-
-
         const getProjects = async () => {
             setLoading(true)
             try {
@@ -133,19 +77,65 @@ const Page = () => {
         }
         getProjects();
     }, [])
-    // const moveTask = (id: string, to: LaneType) => setLanes((prev) => {
-    //     const task = Object.values(prev).flat().find((t) => t.id === id);
-    //     if (!task) return prev;
-    //     const without = (list: ProjectInit[]) => list.filter((t) => t.id !== id);
-    //     const next = {
-    //         not_assigned: without(prev.not_assigned),
-    //         assigned: without(prev.assigned),
-    //         completed: without(prev.completed),
-    //     };
-    //     next[to] = [...next[to], task];
-    //     return next;
-    // });
+    const handleDropTask = (projectID: string, to: LaneType) => {
+        if (!draggedProject) return;
+        setPendingMove({
+            projectId: projectID,
+            from: draggedProject.from,
+            to
+        })
+        setDraggedProject(null)
+    }
+    const handleCofirmMove = async () => {
+        setLoading(true)
+        if (!pendingMove) return;
+        const { from, to, projectId } = pendingMove;
+
+        try {
+            const response = await API.patch(`/projects/${projectId}/update`, {
+                project_status: to.toUpperCase()
+            });
+            if (response.data.success) {
+                toast.success(response.data.message)
+                setProjects((prev: any) => {
+                    const project = prev[from].find((pr: any) => pr.id == projectId);
+                    return {
+                        ...prev,
+                        [from]: prev[from].filter((pr: any) => pr.id != projectId),
+                        [to]: [
+                            ...prev[to],
+                            {
+                                ...project,
+                                project_status: to
+                            }
+                        ]
+                    }
+                })
+                setPendingMove(null)
+            }
+
+        } catch (err) {
+            toast.error(err.response.data.message || "Something went wrong.")
+        } finally {
+            setLoading(false)
+        }
+
+
+    }
     const confirmDeleteTodo = async () => {
+
+        if (!selectedProject?.projectID) return;
+        try {
+
+            const response = await API.delete(`/projects/${selectedProject.projectID}`);
+
+            console.log(response.data)
+
+        } catch (err) {
+
+            console.log(err)
+        }
+
     }
     return (
         <>
@@ -204,32 +194,62 @@ const Page = () => {
 
 
                 <div className="flex gap-4 overflow-x-auto pb-4">
-                    <BoardLane loading={loading} type="not_assigned" title={"Not Assigned"} tasks={projects?.not_assigned} />
-                    <BoardLane loading={loading} type="assigned" title={"Assigned Projects"} tasks={projects?.assigned} />
-                    <BoardLane loading={loading} type="completed" title={"Completed Projects"} tasks={projects?.completed} />
+                    <BoardLane
+                        onDeleteClick={(projectID) => setSelectedProject({ projectID })}
+                        onDropTask={handleDropTask}
+                        draggedProject={draggedProject}
+                        onDragStart={setDraggedProject}
+                        onDragEnd={() => setDraggedProject(null)}
+                        loading={loading}
+                        type="not_assigned"
+                        title={"Not Assigned"}
+                        tasks={projects?.not_assigned}
+                    />
+                    <BoardLane
+                        onDeleteClick={(projectID) => setSelectedProject({ projectID })}
+                        onDropTask={handleDropTask}
+                        draggedProject={draggedProject}
+                        onDragStart={setDraggedProject}
+                        onDragEnd={() => setDraggedProject(null)}
+                        loading={loading} type="assigned" title={"Assigned Projects"} tasks={projects?.assigned} />
+                    <BoardLane
+                        onDeleteClick={(projectID) => setSelectedProject({ projectID })}
+                        onDropTask={handleDropTask}
+                        draggedProject={draggedProject}
+                        onDragStart={setDraggedProject}
+                        onDragEnd={() => setDraggedProject(null)}
+                        loading={loading} type="completed" title={"Completed Projects"} tasks={projects?.completed} />
 
                 </div>
 
-                {/* <Drawer swipeDirection="right" open={showMore} onOpenChange={setShowMore}>
-                <DrawerContent>
-                    <DrawerHeader>
-                        <DrawerTitle>You have shared with this users</DrawerTitle>
-                        <DrawerDescription>You can modfiy it</DrawerDescription>
-                    </DrawerHeader>
-                    <div className="p-4">
-                        
-                    </div>
-                    <DrawerFooter>
-                        <DrawerClose render={<Button variant="outline" />}>Close</DrawerClose>
-                    </DrawerFooter>
-                </DrawerContent>
-            </Drawer> */}
+
 
             </div>
-            <Dialog open={openModal.delete} onOpenChange={(open) => setOpenModal((prev) => ({
-                ...prev,
-                delete: open
-            }))}>
+            <Dialog open={pendingMove != null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setPendingMove(null)
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-lg">
+                    <DialogHeader>
+                        <DialogTitle className={"text-2xl font-semibold capitalize"}>{pendingMove?.to == "assigned" ? "Assigned Projects" : pendingMove?.to == "completed" ? "Complete your project" : ""}</DialogTitle>
+                        <DialogDescription>
+                            {pendingMove?.to == "assigned" ? "Are your sure you want to change projects status to Assigned" : pendingMove?.to == "completed" ? "Are your sure you want to change projects status to Complete" : ""}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
+                        <Button onClick={handleCofirmMove}>Save changes</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+            <Dialog open={selectedProject != null} onOpenChange={(open) => {
+                if (!open) {
+                    setSelectedProject(null)
+                }
+            }}>
                 <DialogContent className="sm:max-w-md">
 
                     <DialogHeader>

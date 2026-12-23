@@ -86,13 +86,13 @@ export default function AddProjectPage() {
                 startDate: new Date(data.startDate).toISOString(),
                 endDate: new Date(data.endDate).toISOString()
             };
+            console.log(payload)
 
-            const response = await API.post("/projects/create", payload);
+            const response = await API.patch(`/projects/${id}/update`, payload);
 
             if (response.data?.success) {
-                toast.success(response.data?.message || "Project created successfully");
-                reset();
-                router.push("/projects");
+                toast.success(response.data?.message || "Project updated successfully");
+                router.back();
             }
 
         } catch (err: unknown) {
@@ -393,10 +393,7 @@ export default function AddProjectPage() {
                                         {formState.isSubmitting && (
                                             <Spinner />
                                         )}
-
-                                        {formState.isSubmitting
-                                            ? "Creating Project..."
-                                            : "Create Project"}
+                                        {formState.isSubmitting ? "Updating... Project..." : "Update Project"}
 
                                     </Button>
 

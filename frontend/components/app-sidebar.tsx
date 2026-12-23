@@ -58,6 +58,21 @@ const menuItems: MenuItem[] = [
         icon: LayoutDashboard,
     },
     {
+        id: "members",
+        title: "My Members",
+        icon: FolderKanban,
+        children: [
+            {
+                title: "All Members",
+                href: "/members",
+            },
+            {
+                title: "Add Members",
+                href: "/members/new",
+            },
+        ],
+    },
+    {
         id: "projects",
         title: "My Projects",
         icon: FolderKanban,

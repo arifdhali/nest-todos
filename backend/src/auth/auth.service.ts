@@ -1,5 +1,5 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, Optional, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
-import { RegisterDto } from './dtos/register.dto.js';
+import { RegisterDto, RegisterResponse } from './dtos/register.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from './type/type.js';
 import { Prisma } from '../generated/prisma/client.js';
@@ -65,21 +65,30 @@ export class AuthService {
         }
 
     }
+    //  Public registration -  this will required the recaptcha,
+    async register(body: RegisterDto, isRecaptchaRun?: true): Promise<RegisterResponse>;
 
-    async register(body: RegisterDto) {
+    //  Internal registration -  it dont need captcha
+    async register(body: Omit<RegisterDto, "recaptcha_token">, isRecaptchaRun: false): Promise<RegisterResponse>;
 
+    // it is final excutable method after the above conditions
+    async register(body: RegisterDto | Omit<RegisterDto, "recaptcha_token">, isRecaptchaRun = true): Promise<RegisterResponse> {
         try {
-            let recaptchaPayload: verifyCaptch = {
-                token: body.recaptcha_token,
-                action: whoomUsedCaptcha.register
-            }
-            let recaptchResult = await this.recaptcha.verify(recaptchaPayload)
+            if (isRecaptchaRun) {
+                if (!("recaptcha_token" in body) || !body.recaptcha_token) {
+                    throw new BadRequestException("Recaptcha token is required");
+                }
+                let recaptchaPayload: verifyCaptch = {
+                    token: body.recaptcha_token,
+                    action: whoomUsedCaptcha.register
+                }
+                let recaptchResult = await this.recaptcha.verify(recaptchaPayload)
 
-            // recaptcha 
-            if (!recaptchResult) {
-                throw new ServiceUnavailableException("Recaptcha validation failed")
+                // recaptcha 
+                if (!recaptchResult) {
+                    throw new ServiceUnavailableException("Recaptcha validation failed")
+                }
             }
-
             const isUserExists = await this.prismaService.users.findFirst({
                 where: {
                     email: body.email,
@@ -114,6 +123,7 @@ export class AuthService {
                     password: hashedPasword
                 },
                 select: {
+                    id: true,
                     user_name: true,
                     email: true
                 }
@@ -162,30 +172,44 @@ export class AuthService {
     }
 
     private async createUserName(data: Username): Promise<string> {
+
         const NAME_MAX_LENGTH = 10;
-        let username = "";
-        let suffix = 1;
-        const { firstName } = data;
-        username = firstName.toLowerCase().substring(0, NAME_MAX_LENGTH);
 
-        let usernameExits = await this.prismaService.users.findFirst({
+        const baseName = data.firstName.trim().toLowerCase().replace(/[^a-z0-9]/g, "").substring(0, NAME_MAX_LENGTH) || "user";
+
+        const existingUsers = await this.prismaService.users.findMany({
             where: {
-                user_name: username
+                user_name: {
+                    startsWith: baseName
+                }
+            },
+            select: {
+                user_name: true
             }
-        })
+        });
 
-        if (usernameExits) {
-            suffix++;
-            username = `${username}${suffix}`
+        if (existingUsers.length === 0) {
+            return baseName;
         }
 
-        return username;
-    }
+        let maxSuffix = 0;
 
+        for (const user of existingUsers) {
+
+            const suffix = user.user_name.slice(baseName.length);
+
+            if (/^\d+$/.test(suffix)) {
+                maxSuffix = Math.max(maxSuffix, Number(suffix));
+            }
+        }
+        return `${baseName}${maxSuffix + 1}`;
+    }
     async login(body: LoginDto) {
 
         try {
-
+            if (!("recaptcha_token" in body) || !body.recaptcha_token) {
+                throw new BadRequestException("Recaptcha token is required");
+            }
             let recaptchaPayload: verifyCaptch = {
                 token: body.recaptcha_token,
                 action: whoomUsedCaptcha.login

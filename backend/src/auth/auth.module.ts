@@ -33,6 +33,6 @@ import { ThrottlerModule } from "@nestjs/throttler";
   ],
   providers: [AuthService, AuthGuard, RefreshGuard, RecaptchaService,],
   controllers: [AuthController],
-  exports: [AuthGuard, RefreshGuard, JwtModule]
+  exports: [AuthGuard, RefreshGuard, JwtModule, AuthService]
 })
 export class AuthModule { }

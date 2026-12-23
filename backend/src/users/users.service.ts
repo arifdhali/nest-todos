@@ -3,6 +3,7 @@ import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
+import { Username } from '../auth/type/type.js';
 
 @Injectable()
 export class UsersService {
@@ -29,7 +30,7 @@ export class UsersService {
       if (!isUser) {
         throw new NotFoundException("User not found")
       }
-
+      return isUser;
     } catch (err) {
       throw err;
     }
@@ -61,7 +62,7 @@ export class UsersService {
   }
 
   async userData(user: userType) {
-    await this.getActiveUserOrThrow(user);
+    await this.findByID(user.sub);
 
     let sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
@@ -170,18 +171,27 @@ export class UsersService {
     return result;
 
   }
-  protected async getActiveUserOrThrow(user: Pick<userType, "sub">) {
-    let isUser = await this.prismaService.users.findFirst({
+
+
+
+  async createUserName(data: Username): Promise<string> {
+    const NAME_MAX_LENGTH = 10;
+    let username = "";
+    let suffix = 1;
+    const { firstName } = data;
+    username = firstName.toLowerCase().substring(0, NAME_MAX_LENGTH);
+
+    let usernameExits = await this.prismaService.users.findFirst({
       where: {
-        id: user.sub,
-        status: true
+        user_name: username
       }
     })
 
-    if (!isUser) {
-      throw new BadRequestException("User not found!")
+    if (usernameExits) {
+      suffix++;
+      username = `${username}${suffix}`
     }
 
-    return isUser;
+    return username;
   }
 }

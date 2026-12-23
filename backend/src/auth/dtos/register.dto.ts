@@ -34,7 +34,7 @@ export class RegisterDto {
     @IsOptional({ message: "Country code is required when phone is provided" })
     country_code?: string;
 
-    // @IsNotEmpty()
+    @IsOptional()
     @IsString()
     address?: string;
 
@@ -48,3 +48,13 @@ export class RegisterDto {
     recaptcha_token: string;
 
 }
+
+
+export type RegisterResponse = {
+    message: string;
+    user: {
+        id: number;
+        user_name: string;
+        email: string;
+    };
+};

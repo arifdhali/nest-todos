@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guard/auth.guard.js';
 import { ProjectsService } from './projects.service.js';
 import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
 import { CurrentUser } from '../common/decorator/current-user.decorator.js';
 import type { userType } from '../common/constant/constant.js';
 import { MetaResponse } from '../common/interceptor/response.interceptor.js';
+import { UpdateProjectDto } from './dto/update-project.dto.js';
 
 @UseGuards(AuthGuard)
 @Controller('projects')
@@ -45,8 +46,19 @@ export class ProjectsController {
         let project = await this.projectsService.projectsById(params.id);
 
         return {
-            message: "Project update successfully",
+            message: "Project retrieved successfull",
             data: project
+        }
+    }
+
+    @Get("/:id/view")
+    async getViewPage(@CurrentUser() user: userType, @Param('id', ParseUUIDPipe) id: string): Promise<MetaResponse> {
+
+        const view = await this.projectsService.viewProject(user, id);
+
+        return {
+            message: "View page retrieved",
+            data: view
         }
     }
 
@@ -63,5 +75,24 @@ export class ProjectsController {
         }
 
 
+    }
+
+    @Patch("/:id/update")
+    async updateProjectsById(@CurrentUser() user: userType, @Body() Body: UpdateProjectDto,
+        @Param('id', ParseUUIDPipe) id: string): Promise<MetaResponse> {
+
+        const result = await this.projectsService.update(user, Body, id);
+
+        return {
+            message: "Project update successfull",
+            data: null
+        }
+    }
+
+    @Delete(":id")
+    async deleteProject(@CurrentUser() user: userType, @Param() param: { id: string }) {
+        console.log(param.id)
+
+        const deleted = await this.projectsService.remove(user, param.id)
     }
 }

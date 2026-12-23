@@ -1,18 +1,34 @@
 "use client";
 
-import { useState, type DragEvent } from "react";
+import { useEffect, useState, type DragEvent } from "react";
 import { ProjectInit, ProjectWithMembers } from "@/types/global";
-import { EyeIcon, PenBox } from "lucide-react";
+import { EyeIcon, PenBox, Trash } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "./ui/skeleton";
 export type LaneType = "not_assigned" | "assigned" | "completed";
-
+export type DraggedProject = {
+    id: string;
+    title: string;
+    from: LaneType;
+}
+import { motion } from "motion/react"
+import { Button } from "./ui/button";
 interface BoardLaneProps {
+    onDeleteClick: (projectID: string) => void;
     type: LaneType;
     loading: boolean;
     title: string;
     tasks?: (ProjectInit | ProjectWithMembers)[];
+    draggedProject: DraggedProject | null;
+    onDragStart: (project: DraggedProject) => void
+    onDragEnd: () => void;
     onDropTask?: (taskId: string, to: LaneType) => void;
+}
+
+const allowedTransitions: Record<LaneType, LaneType[]> = {
+    not_assigned: ["assigned"],
+    assigned: ["completed"],
+    completed: []
 }
 
 const styles: Record<LaneType, { bar: string; badge: string; over: string; avatar: string, text: string; }> = {
@@ -39,28 +55,30 @@ const styles: Record<LaneType, { bar: string; badge: string; over: string; avata
     },
 };
 
-export const BoardLane = ({ type, loading, title, tasks = [], onDropTask }: BoardLaneProps) => {
+export const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, draggedProject, onDragStart, onDragEnd, onDropTask }: BoardLaneProps) => {
 
     const [isOver, setIsOver] = useState(false);
     const style = styles[type];
 
+    const canDrop = draggedProject != null && allowedTransitions[draggedProject?.from].includes(type);
+
+
     const handleDrop = (e: DragEvent<HTMLElement>) => {
         e.preventDefault();
         setIsOver(false);
-        // const id = e.dataTransfer.getData("text/plain");
-        // if (id && !tasks.some((t) => t.id === id)) onDropTask?.(id, type);
+        const id = e.dataTransfer.getData("text/plain");
+        if (draggedProject?.id != id) return;
+        onDropTask?.(id, type);
+        onDragEnd();
     };
-
+    useEffect(() => {
+        if (!canDrop) {
+            setIsOver(false);
+        }
+    }, [canDrop]);
     return (
         <section
-            onDragOver={(e) => {
-                e.preventDefault();
-                setIsOver(true);
-            }}
-            // onDragLeave={(e) => {
-            //     if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsOver(false);
-            // }}
-            onDrop={handleDrop}
+
             className={`min-w-70 flex-1 rounded-2xl border border-t-4 border-gray-200 p-4 transition ${style.bar} ${isOver ? `ring-2 ${style.over}` : "bg-gray-50/60"}`}
         >
             <div className="mb-4 flex items-center justify-between">
@@ -71,8 +89,43 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDropTask }: Boar
             </div>
 
             <div className="flex min-h-60 flex-col gap-3">
-                {
 
+                {canDrop && !loading && (
+                    <motion.div
+                        initial={{
+                            opacity: 0,
+                            scale: 0.95
+                        }}
+                        animate={{
+                            opacity: 1,
+                            scale: 1
+                        }}
+                        onDragOver={(e) => {
+                            e.preventDefault();
+                            e.dataTransfer.dropEffect = "move";
+                            setIsOver(true);
+                        }}
+
+                        onDragLeave={(e) => {
+                            if (!e.currentTarget.contains(e.relatedTarget as Node)) {
+                                setIsOver(false);
+                            }
+                        }}
+                        onDrop={handleDrop}
+                        className={`flex min-h-50 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 transition-all duration-200
+                                ${type === "assigned" ? "border-amber-400 bg-amber-50" : "border-emerald-400 bg-emerald-50"}
+                                ${isOver ? `ring-2 ${style.over}` : ""}`}>
+                        <span className={`text-sm font-semibold ${style.text}`}>
+                            {type === "assigned" ? "Drop here to assign project" : "Drop here to complete project"}
+                        </span>
+
+                        <span className="text-xs text-gray-500">
+                            {draggedProject?.title}
+                        </span>
+
+                    </motion.div>
+                )}
+                {
                     loading ? (
                         <div className=" ">
                             <div className="space-y-3.5">
@@ -91,28 +144,45 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDropTask }: Boar
                         tasks.map((task) => {
                             const members = "members" in task ? task.members : [];
                             return (
-                                <article
+                                <motion.article
+                                    draggable
                                     key={task.id}
                                     tabIndex={0}
-                                    draggable={Boolean(onDropTask)}
-
-                                    onDragStart={(e) => e.dataTransfer.setData("text/plain", task.id)}
                                     className="cursor-grab rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
+                                    onDragStart={(e) => {
+
+                                        e.dataTransfer.setData("text/plain", task.id);
+                                        e.dataTransfer.effectAllowed = "move";
+
+                                        onDragStart({
+                                            id: task.id,
+                                            title: task.title,
+                                            from: type
+                                        })
+                                    }}
+                                    onDragEnd={() => {
+                                        onDragEnd();
+                                    }}
+                                    onDrop={handleDrop}
                                 >
 
                                     <h3 className="text-sm font-semibold text-gray-900 flex justify-between">
 
                                         {task.title}
-                                        {type == "not_assigned" && (
-                                            <div className="flex items-center gap-2">
-                                                <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/todos/new?id=${task.id}`}>
-                                                    <EyeIcon size={16} />
-                                                </Link>
+                                        <div className="flex items-center gap-2">
+
+                                            <button onClick={() => onDeleteClick(task.id)} className=" rounded-md flex items-center justify-center w-7 h-7 bg-red-100 hover:bg-red-400 hover:text-white transition-all cursor-pointer "  >
+                                                <Trash size={16} />
+                                            </button>
+                                            <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/view`}>
+                                                <EyeIcon size={16} />
+                                            </Link>
+                                            {type == "not_assigned" && (
                                                 <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/edit`}>
                                                     <PenBox size={16} />
                                                 </Link>
-                                            </div>
-                                        )}
+                                            )}
+                                        </div>
                                     </h3>
 
 
@@ -150,16 +220,16 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDropTask }: Boar
                                             )
                                         }
                                     </div>
-                                </article>
+                                </motion.article>
                             );
                         })
 
                     ) : (
-                        <div className="rounded-xl border-2 border-dashed border-gray-200 py-10 text-center text-sm text-gray-500">
+                        <div className="rounded-xl border-2 border-dashed border-gray-200 py-10 h-60 flex items-center justify-center text-center text-sm text-gray-500">
                             No projects here yet
                         </div>
                     )}
             </div>
-        </section>
+        </section >
     );
 };

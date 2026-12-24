@@ -13,6 +13,8 @@ model Users {
   status       Boolean   @default(true)
   created_at   DateTime  @default(now())
   updated_at   DateTime  @default(now())
+  addedBy Int?
+  role Role @default(pm)
 
   receiveTodoShares     SharedTodos[]        @relation("TodoReceiveSender")
   sentTodoShares        SharedTodos[]        @relation("TodoShareSender")
@@ -23,9 +25,15 @@ model Users {
   MemberAssignedProject ProjectsAssigned[]
   Projects              Projects[]
 
-  myMembers Members[] @relation("AddedMembers")
-  addedBy   Members[] @relation("AddedByUsers")
+  
+  
 
   @@index([first_name, last_name])
   @@map("users")
+}
+
+
+enum Role {
+  user
+  pm
 }

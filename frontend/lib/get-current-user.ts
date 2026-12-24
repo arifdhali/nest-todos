@@ -8,6 +8,7 @@ export type User = {
     id: string;
     first_name: string;
     preferences?: object;
+    role: string;
     status: boolean;
 };
 

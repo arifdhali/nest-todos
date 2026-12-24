@@ -53,14 +53,18 @@ export class MembersController {
 
 
     @Post("new")
-    async addMembers(@CurrentUser() user: userType, @Body() body: Omit<RegisterDto, "recaptcha_token">) {
+    async addMembers(@CurrentUser() user: userType, @Body() body: Omit<RegisterDto, "recaptcha_token">): Promise<MetaResponse> {
         const payload = {
             ...body,
             preferences: {
                 "theme": "light"
             }
         }
-        return await this.memberService.addMembersByUser(user, payload);
+        const add = await this.memberService.addMembersByUser(user, payload);
+        return {
+            message: "Members create successfully",
+            data: add.data
+        }
 
     }
 

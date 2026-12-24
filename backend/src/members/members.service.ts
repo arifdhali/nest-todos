@@ -24,44 +24,39 @@ export class MembersService {
 
         await this.userService.findByID(user.sub);
 
-        let members = await this.prismaService.members.findMany({
+        let members = await this.prismaService.users.findMany({
             where: {
-                user_id: user.sub,
+                addedBy: user.sub,
                 ...(search && {
-                    members: {
-                        OR: [
-                            {
-                                first_name: {
-                                    contains: search
-                                }
-                            },
-                            {
-                                last_name: {
-                                    contains: search
-                                }
-
-                            },
-                            {
-                                email: {
-                                    contains: search
-                                }
+                    OR: [
+                        {
+                            first_name: {
+                                contains: search
                             }
-                        ]
-                    }
+                        },
+                        {
+                            last_name: {
+                                contains: search
+                            }
+
+                        },
+                        {
+                            email: {
+                                contains: search
+                            }
+                        }
+                    ]
+
                 })
 
             },
             select: {
-                members: {
-                    select: {
-                        id: true,
-                        first_name: true,
-                        last_name: true,
-                        email: true,
-                        created_at: true,
-                        status: true
-                    }
-                }
+                id: true,
+                first_name: true,
+                last_name: true,
+                email: true,
+                created_at: true,
+                status: true
             },
             take: perPage,
             skip,
@@ -70,24 +65,17 @@ export class MembersService {
             }
         })
         const payload = {
-            members: members.map((item) => item.members),
+            members: members,
             meta: {}
         }
         return payload;
     }
 
-    async addMembersByUser(user: userType, data: Omit<RegisterDto, "recaptcha_token">): Promise<MetaResponse> {
+    async addMembersByUser(user: userType, data: Omit<RegisterDto, "recaptcha_token">) {
 
         await this.userService.findByID(user.sub);
 
-        const isMemberAdded = await this.authService.register(data, false);
-
-        await this.prismaService.members.create({
-            data: {
-                user_id: user.sub,
-                member_id: isMemberAdded.user.id
-            }
-        });
+        const isMemberAdded = await this.authService.register(data, false, "user", user.sub);
 
         return {
             message: "Member added successfully",
@@ -98,21 +86,17 @@ export class MembersService {
     }
     async getSingleMember(user: userType, member_id: number) {
         const member = await this.userService.findByID(member_id);
-        const isMyMember = await this.prismaService.members.findMany({
+        const isMyMember = await this.prismaService.users.findFirst({
             where: {
-                user_id: user.sub,
-                member_id: member_id,
+                addedBy: user.sub,
+                id: member_id,
             },
             select: {
-                user: {
-                    select: {
-                        first_name: true
-                    }
-                }
+                first_name: true
             }
         })
 
-        if (isMyMember.length == 0) {
+        if (!isMyMember) {
             throw new BadRequestException(`Invalid! Its not your member`);
         }
         return member;
@@ -172,27 +156,24 @@ export class MembersService {
         await this.userService.findByID(user.sub);
 
         const ids = Array.isArray(memberIds) ? memberIds : [memberIds];
-        const members = await this.prismaService.members.findMany({
+        const members = await this.prismaService.users.findMany({
             where: {
-                user_id: user.sub,
-                member_id: {
+                addedBy: user.sub,
+                id: {
                     in: ids,
                 },
             },
             select: {
-                member_id: true,
+                id: true,
             },
         });
-        const result = await this.prismaService.users.updateMany({
+        const result = await this.prismaService.users.deleteMany({
             where: {
                 id: {
-                    in: members.map((member) => member.member_id)
+                    in: members.map((member) => member.id)
                 },
                 status: true
             },
-            data: {
-                status: false
-            }
         });
         return {
             deletedCount: result.count,

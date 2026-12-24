@@ -196,7 +196,7 @@ const MembersPage = () => {
 
                     <Link
                         className={buttonVariants({ variant: "default" })}
-                        href="/members/add"
+                        href="/members/new"
                     >
                         <Plus size={18} className="mr-2" />
                         Add New Member

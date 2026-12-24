@@ -22,14 +22,14 @@ export default async function DashboardLayout({ children }: { children: ReactNod
 
 async function DashoboardFetching({ children }: { children: ReactNode }) {
     const user: User | null = await getCurrentUser();
-
+    console.log(user)
     if (!user) {
         redirect("/login")
     }
 
     return <>
         <SidebarProvider>
-            <AppSidebar />
+            <AppSidebar role={user.role} />
             <main className="w-full">
                 <SidebarTrigger />
                 {children}

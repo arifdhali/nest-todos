@@ -43,72 +43,80 @@ type MenuItem = | {
     title: string;
     icon: LucideIcon;
     href: string;
+    isOwner?: boolean;
+
 } | {
     id: string;
     title: string;
     icon: LucideIcon;
+    isOwner?: boolean;
     children: NavLink[];
 };
 
-const menuItems: MenuItem[] = [
-    {
-        id: "dashboard",
-        title: "Dashboard",
-        href: "/dashboard",
-        icon: LayoutDashboard,
-    },
-    {
-        id: "members",
-        title: "My Members",
-        icon: FolderKanban,
-        children: [
-            {
-                title: "All Members",
-                href: "/members",
-            },
-            {
-                title: "Add Members",
-                href: "/members/new",
-            },
-        ],
-    },
-    {
-        id: "projects",
-        title: "My Projects",
-        icon: FolderKanban,
-        children: [
-            {
-                title: "All Projects",
-                href: "/projects",
-            },
-            {
-                title: "Add Project",
-                href: "/projects/new",
-            },
-        ],
-    },
-    {
-        id: "tasks",
-        title: "My Tasks",
-        icon: CheckSquare,
-        children: [
-            {
-                title: "All Tasks",
-                href: "/todos",
-            },
-            {
-                title: "Add Task",
-                href: "/todos/new",
-            },
-        ],
-    },
-];
 
-const routes = menuItems.flatMap((item) =>
-    "children" in item ? item.children.map((child) => child.href) : [item.href]
-)
 
-export function AppSidebar() {
+
+export function AppSidebar({ role }: { role: string }) {
+    const menuItems: MenuItem[] = [
+        {
+            id: "dashboard",
+            title: "Dashboard",
+            href: "/dashboard",
+            icon: LayoutDashboard,
+            isOwner: role == "pm",
+        },
+        {
+            id: "members",
+            title: "My Members",
+            icon: FolderKanban,
+            isOwner: role == "pm",
+            children: [
+                {
+                    title: "All Members",
+                    href: "/members",
+                },
+                {
+                    title: "Add Members",
+                    href: "/members/new",
+                },
+            ],
+        },
+        {
+            id: "projects",
+            title: "My Projects",
+            icon: FolderKanban,
+            isOwner: role == "pm",
+            children: [
+                {
+                    title: "All Projects",
+                    href: "/projects",
+                },
+                {
+                    title: "Add Project",
+                    href: "/projects/new",
+                },
+            ],
+        },
+        {
+            id: "tasks",
+            title: "My Tasks",
+            icon: CheckSquare,
+            isOwner: role == "pm",
+            children: [
+                {
+                    title: "All Tasks",
+                    href: "/todos",
+                },
+                {
+                    title: "Add Task",
+                    href: "/todos/new",
+                },
+            ],
+        },
+    ];
+    const routes = menuItems.flatMap((item) =>
+        "children" in item ? item.children.map((child) => child.href) : [item.href]
+    )
     const pathname = usePathname();
     const activeRoute = routes.find((href) => pathname === href || pathname.startsWith(`${href}/`));
     const activeParent = menuItems.find((item) => "children" in item && item.children.some((child) => child.href === activeRoute));
@@ -130,10 +138,12 @@ export function AppSidebar() {
                     </SidebarGroupLabel>
 
                     <SidebarGroupContent>
+
                         <SidebarMenu>
                             {menuItems.map((item) => {
                                 const Icon = item.icon;
-
+                                const { isOwner = false } = item;
+                                if (!isOwner) return;
                                 if ("children" in item) {
                                     const isActive = activeParent?.id === item.id;
                                     const isOpen = openMenu === item.id;

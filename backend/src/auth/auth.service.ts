@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { RegisterDto, RegisterResponse } from './dtos/register.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from './type/type.js';
-import { Prisma } from '../generated/prisma/client.js';
+import { Prisma, Role } from '../generated/prisma/client.js';
 import { LoginDto } from './dtos/login.dto.js';
 import { generatePassword } from 'password-generator';
 import { passwordMinLength } from '../common/constant/constant.js';
@@ -52,7 +52,8 @@ export class AuthService {
                     id: true,
                     first_name: true,
                     preferences: true,
-                    status: true
+                    status: true,
+                    role: true
                 }
             })
             if (!userExits) {
@@ -69,10 +70,10 @@ export class AuthService {
     async register(body: RegisterDto, isRecaptchaRun?: true): Promise<RegisterResponse>;
 
     //  Internal registration -  it dont need captcha
-    async register(body: Omit<RegisterDto, "recaptcha_token">, isRecaptchaRun: false): Promise<RegisterResponse>;
+    async register(body: Omit<RegisterDto, "recaptcha_token">, isRecaptchaRun: false, userRole: Role, userID: number): Promise<RegisterResponse>;
 
     // it is final excutable method after the above conditions
-    async register(body: RegisterDto | Omit<RegisterDto, "recaptcha_token">, isRecaptchaRun = true): Promise<RegisterResponse> {
+    async register(body: RegisterDto | Omit<RegisterDto, "recaptcha_token">, isRecaptchaRun = true, userRole?: Role, userID?: number): Promise<RegisterResponse> {
         try {
             if (isRecaptchaRun) {
                 if (!("recaptcha_token" in body) || !body.recaptcha_token) {
@@ -120,7 +121,9 @@ export class AuthService {
                     country_code: body.country_code,
                     address: body.address,
                     preferences: body.preferences as Prisma.InputJsonValue,
-                    password: hashedPasword
+                    password: hashedPasword,
+                    addedBy: userID || null,
+                    role: userRole || "pm"
                 },
                 select: {
                     id: true,
@@ -230,7 +233,9 @@ export class AuthService {
                     id: true,
                     email: true,
                     password: true,
-                    user_name: true
+                    user_name: true,
+                    role: true,
+                    addedBy: true
                 }
             })
 
@@ -248,6 +253,7 @@ export class AuthService {
             let payload = {
                 sub: isUser.id,
                 sid: sessionID,
+                role: isUser.role,
                 username: isUser.user_name,
                 email: isUser.email,
             }

@@ -1,20 +1,32 @@
-import { Type } from "class-transformer";
-import { IsArray, IsBoolean, IsInt, IsNotEmpty, IsNumber, IsObject, IsOptional, IsPositive, IsString, Max, Min, ValidateIf, ValidateNested } from "class-validator";
+import { Transform, Type } from "class-transformer";
 
+import {
+    IsArray,
+    IsInt,
+    IsNotEmpty,
+    IsObject,
+    IsOptional,
+    IsString,
+    ArrayNotEmpty,
+    Max,
+    Min,
+    ValidateNested
+} from "class-validator";
+
+import {
+    parseJSON,
+    ParseJSONArray
+} from '../../common/transformers.js';
 
 export class SharedPermissionDto {
+
     @IsInt()
+    @Min(1)
     id: number;
-
-
-    @IsBoolean()
-    read: boolean = true;
-
-    @IsBoolean()
-    write: boolean = false;
 }
 
 export class CreateTodoDto {
+
     @IsNotEmpty()
     @IsString()
     subject: string;
@@ -24,19 +36,18 @@ export class CreateTodoDto {
     project_id: string;
 
     @IsOptional()
+    @Transform(parseJSON, { toClassOnly: true })
     @IsObject()
     description?: Record<string, any>;
 
-    @IsOptional()
+    @ParseJSONArray(SharedPermissionDto)
     @IsArray()
+    @ArrayNotEmpty()
     @ValidateNested({ each: true })
-    @Type(() => SharedPermissionDto)
-    shared_with?: SharedPermissionDto[];
+    shared_with: SharedPermissionDto[];
 
-
-
-    @IsNotEmpty()
-    @IsPositive()
+    @Type(() => Number)
+    @IsInt()
     @Min(1)
     @Max(999)
     priority: number;

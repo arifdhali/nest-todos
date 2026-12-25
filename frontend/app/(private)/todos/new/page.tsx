@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { Info, Plus } from "lucide-react";
+import { Info, Paperclip, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,7 +17,7 @@ import { SimpleEditor } from "@/components/tiptap-templates/simple/simple-editor
 import UserChip from "@/components/user-chip";
 import { Field, FieldError, FieldGroup, FieldLabel, FieldSet } from "@/components/ui/field";
 import { Controller, FieldErrors, useForm } from "react-hook-form";
-import { AddTodoInput, addTodoSchema, AddTodoValues } from "@/lib/validation/todo.schema";
+import { AddTodoInput, addTodoSchema, AddTodoValues, MAX_FILES } from "@/lib/validation/todo.schema";
 import {
     Popover,
     PopoverContent,
@@ -39,7 +39,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { toast } from "sonner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter, useSearchParams } from "next/navigation";
-import { isAxiosError } from "axios";
+import { AxiosError, isAxiosError } from "axios";
 import {
     Select,
     SelectContent,
@@ -47,7 +47,8 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { Projects } from "@/types/global";
+import { ACCEPTED_FILE_TYPES, ProjectInit } from "@/types/global";
+import { file } from "zod";
 export default function AddTodoPage() {
 
     const newURL = useSearchParams();
@@ -55,11 +56,11 @@ export default function AddTodoPage() {
 
     const [open, setOpen] = useState(false);
     const [users, setUser] = useState([]);
-    const [projects, setProjects] = useState<Pick<Projects, "id" | "title">[]>([]);
+    const [projects, setProjects] = useState<Pick<ProjectInit, "id" | "title">[]>([]);
     const [search, setSearch] = useState("arif")
     const [loading, setLoading] = useState(false);
 
-    const { control, handleSubmit, formState, setError, reset, setValue } = useForm<AddTodoValues>({
+    const { control, handleSubmit, formState, setError, clearErrors, reset, setValue, getValues } = useForm<AddTodoValues>({
         resolver: zodResolver(addTodoSchema),
         defaultValues: {
             subject: "",
@@ -69,11 +70,12 @@ export default function AddTodoPage() {
                 content: []
             },
             shared_with: [],
-            priority: 1
+            priority: 1,
+            attachment: []
         }
     });
 
-
+    console.log(getValues("shared_with"));
 
     useEffect(() => {
 
@@ -82,9 +84,9 @@ export default function AddTodoPage() {
 
             try {
                 const [userResponse, projectResponse] = await Promise.all([
-                    API.get(`/users`, {
+                    API.get(`/members/share`, {
                         params: {
-                            name: search
+                            search
                         }
                     }),
                     API.get(`/projects`, {
@@ -99,10 +101,6 @@ export default function AddTodoPage() {
                 if (projectResponse.data.success) {
                     setProjects(projectResponse.data?.data);
                 }
-
-
-
-
             } catch (err: unknown) {
                 toast.error(err?.response.data.message);
 
@@ -125,16 +123,31 @@ export default function AddTodoPage() {
     const AddTodoSubmitForm = async (data: AddTodoValues) => {
 
         try {
-            const response = await API.post(`todos/create`, data);
+            const { attachment, ...rest } = data;
+
+            const formdata = new FormData();
+            Object.entries(rest).forEach(([key, value]) => {
+                if (value === undefined || value === null) return;
+                formdata.append(key, typeof value === "object" ? JSON.stringify(value) : String(value));
+            });
+            attachment.forEach((file) => {
+                formdata.append("attachment", file);
+            });
+
+            const response = await API.post(`todos/create`, formdata, {
+                onUploadProgress(progressEvent) {
+                    console.log(progressEvent)
+                },
+            });
 
             if (response.data?.success) {
                 toast.success(response.data?.message);
-                reset({
-                    description: {
-                        type: "doc",
-                        content: []
-                    },
-                });
+                // reset({
+                //     description: {
+                //         type: "doc",
+                //         content: []
+                //     },
+                // });
             }
         } catch (err: unknown) {
             if (isAxiosError(err)) {
@@ -218,7 +231,7 @@ export default function AddTodoPage() {
                                                     >
                                                         <SelectTrigger className="w-full">
                                                             <SelectValue placeholder="Select a project">
-                                                                {selectedTitle?.title ?? <Spinner className="text-violet-600 mx-auto" />}
+                                                                {loading ? <Spinner className="text-violet-600 mx-auto" /> : selectedTitle?.title}
                                                             </SelectValue>
                                                         </SelectTrigger>
 
@@ -290,18 +303,14 @@ export default function AddTodoPage() {
                                             const selectedUsers = field.value ?? [];
 
                                             const handleAddUser = (id: number) => {
-                                                if (selectedUsers.some((user) => user.id === id)) {
-                                                    return;
-                                                }
+
 
                                                 field.onChange([
-                                                    ...selectedUsers,
                                                     {
-                                                        id,
-                                                        read: true,
-                                                        write: false,
+                                                        id
                                                     },
                                                 ]);
+                                                setOpen(false)
                                             };
 
                                             const handleRemoveUser = (id: number) => {
@@ -330,7 +339,6 @@ export default function AddTodoPage() {
 
                                                         {selectedUsers.map((user) => {
                                                             const selectedUser = users.find((item) => item.id === user.id);
-
                                                             return (
                                                                 <button
                                                                     key={user.id}
@@ -406,11 +414,104 @@ export default function AddTodoPage() {
                                         }}
                                     />
                                 </div>
+                                <Controller
+                                    name="attachment"
+                                    control={control}
+                                    render={({ field, fieldState }) => (
+                                        <Field data-invalid={fieldState.invalid}>
+                                            <FieldLabel htmlFor={field.name}>
+                                                Attachments ({field.value.length}/{MAX_FILES})
+                                            </FieldLabel>
+
+                                            <Input
+                                                id={field.name}
+                                                name={field.name}
+                                                type="file"
+                                                multiple
+                                                ref={field.ref}
+                                                onBlur={field.onBlur}
+                                                aria-invalid={fieldState.invalid}
+                                                accept={ACCEPTED_FILE_TYPES}
+                                                onChange={(e) => {
+                                                    const files = Array.from(e.target.files ?? []);
+                                                    const uniqueFiles: File[] = [];
+                                                    let duplicateCount = 0;
+
+                                                    for (const file of files) {
+                                                        const isDuplicate = [...field.value, ...uniqueFiles].some((existingFile) => existingFile.name === file.name &&
+                                                            existingFile.size === file.size);
+
+                                                        if (isDuplicate) {
+                                                            duplicateCount++;
+                                                            continue;
+                                                        }
+
+                                                        uniqueFiles.push(file);
+                                                    }
+                                                    const remainingFiles = Math.max(0, MAX_FILES - field.value.length);
+                                                    const acceptedFiles = uniqueFiles.slice(0, remainingFiles);
+                                                    const rejectedCount = uniqueFiles.length - acceptedFiles.length;
+
+                                                    clearErrors("attachment");
+
+                                                    field.onChange([
+                                                        ...field.value,
+                                                        ...acceptedFiles
+                                                    ]);
+                                                    const errors: string[] = [];
+
+                                                    if (duplicateCount > 0) {
+                                                        errors.push(`${duplicateCount} duplicate file(s) skipped.`);
+                                                    }
+                                                    if (rejectedCount > 0) {
+                                                        errors.push(`Maximum ${MAX_FILES} files allowed. ${rejectedCount} file(s) were not added.`);
+                                                    }
+
+                                                    if (errors.length > 0) {
+                                                        setError("attachment", {
+                                                            type: "manual",
+                                                            message: errors.join(" ")
+                                                        });
+                                                    }
+                                                    e.target.value = "";
+                                                }}
+                                            />
+
+                                            <p className="text-xs text-muted-foreground">
+                                                Maximum 5 files. Up to 5 MB per file.
+                                            </p>
+
+                                            <div className="space-y-2">
+                                                {field.value.map((file, index) => (
+                                                    <div key={`${file.name}-${index}`} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                                                        <div className="flex min-w-0 items-center gap-3">
+                                                            <Paperclip size={18} className="shrink-0 text-violet-600" />
+                                                            <div className="min-w-0">
+                                                                <p className="truncate text-sm font-medium">
+                                                                    {file.name}
+                                                                </p>
+                                                                <p className="text-xs text-muted-foreground">
+                                                                    {(file.size / 1024 / 1024).toFixed(2)} MB
+                                                                </p>
+                                                            </div>
+                                                        </div>
+
+                                                        <Button type="button" variant="ghost" size="icon"
+                                                            onClick={() => {
+                                                                field.onChange(field.value.filter((_, i) => i !== index));
+                                                            }}>
+                                                            <X size={16} />
+                                                        </Button>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                            {fieldState.invalid && (<FieldError errors={[fieldState.error]} />)}
+                                        </Field>
+                                    )}
+                                />
                                 <div className="flex justify-end gap-3 pt-6">
                                     <Button variant="outline" >
-                                        <Link href="/dashboard/todos">
-                                            Cancel
-                                        </Link>
+                                        Cancel
                                     </Button>
 
                                     <Button

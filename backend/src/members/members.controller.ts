@@ -27,6 +27,19 @@ export class MembersController {
 
     }
 
+    @Get("share")
+    async getShareMembers(@CurrentUser() user: userType, @Query() query: { search: string }): Promise<MetaResponse> {
+
+        const members = await this.memberService.getShareMembers(user, query.search);
+
+
+        return {
+            message: "Member retreived successfull",
+            data: members
+        }
+
+    }
+
 
     @Get(":id")
     async getMembersById(@CurrentUser() user: userType, @Param() params: { id: number }): Promise<MetaResponse> {

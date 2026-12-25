@@ -15,3 +15,11 @@ export type sendMailBodyType = {
     text?: string,
     html?: string
 }
+
+
+export const FILE_EXTENSIONS: Record<string, string> = {
+    "application/pdf": ".pdf",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"
+};

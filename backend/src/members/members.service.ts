@@ -80,6 +80,40 @@ export class MembersService {
         };
     }
 
+    async getShareMembers(user: userType, search: string) {
+
+        await this.userService.findByID(user.sub);
+
+        const myMembers = await this.prismaService.users.findMany({
+            where: {
+                addedBy: user.sub,
+                ...(search && {
+                    OR: [
+                        {
+                            first_name: {
+                                contains: search
+                            }
+                        }, {
+                            last_name: {
+                                contains: search
+                            }
+                        }
+                    ]
+                })
+            },
+            select: {
+
+                id: true,
+                first_name: true,
+                last_name: true,
+                email: true
+            }
+        })
+
+        return myMembers;
+    }
+
+
     async addMembersByUser(user: userType, data: Omit<RegisterDto, "recaptcha_token">) {
 
         await this.userService.findByID(user.sub);

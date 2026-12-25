@@ -1,12 +1,6 @@
+import { ACCEPTED_FILE_MIME_TYPES } from "@/types/global";
 import { z } from "zod";
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
-
-const ACCEPTED_FILE_TYPES = [
-    "application/pdf",
-    "image/jpeg",
-    "image/png",
-    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-];
 
 
 export const addProjectSchema = z.object({
@@ -33,7 +27,7 @@ export const addProjectSchema = z.object({
     attachment: z
         .file()
         .max(MAX_FILE_SIZE, "File size must not exceed 5 MB")
-        .mime(ACCEPTED_FILE_TYPES, "Unsupported file type")
+        .mime(ACCEPTED_FILE_MIME_TYPES, "Unsupported file type")
         .nullable()
         .optional()
 

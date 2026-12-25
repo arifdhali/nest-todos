@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
-import { userType } from '../common/constant/constant.js';
+import { FILE_EXTENSIONS, userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
 import { ProjectStatus, UpdateProjectDto } from './dto/update-project.dto.js';
@@ -17,12 +17,7 @@ export class ProjectsService {
 
 
     async createProject(user: userType, CreateProjectDto: CreateProjectDto, file?: Express.Multer.File) {
-        const FILE_EXTENSIONS: Record<string, string> = {
-            "application/pdf": ".pdf",
-            "image/jpeg": ".jpg",
-            "image/png": ".png",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"
-        };
+
 
         if (new Date(CreateProjectDto.endDate) < new Date(CreateProjectDto.startDate)) {
             throw new BadRequestException("End date cannot be before start date.");
@@ -138,17 +133,19 @@ export class ProjectsService {
                 project_status: true,
                 status: true,
                 budget: true
-            }
+            },
+            orderBy: [
+                {
+                    created_at: "desc"
+                }
+            ]
         })
 
         let assignedAtLeastOne = await this.prismaService.projects.findMany({
             where: {
                 user_id: user.sub,
-                status: true,
                 project_status: "ASSIGNED",
-                projectsAssigned: {
-                    some: {}
-                },
+
             },
             select: {
                 id: true,
@@ -174,7 +171,6 @@ export class ProjectsService {
 
         const completedProjects = await this.prismaService.projects.findMany({
             where: {
-                status: true,
                 project_status: "COMPLETED"
             },
 
@@ -231,12 +227,6 @@ export class ProjectsService {
 
     async update(user: userType, data: UpdateProjectDto, projectID: string, file?: Express.Multer.File) {
 
-        const FILE_EXTENSIONS: Record<string, string> = {
-            "application/pdf": ".pdf",
-            "image/jpeg": ".jpg",
-            "image/png": ".png",
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"
-        };
 
         console.log(data)
         await this.userServices.findByID(user.sub);

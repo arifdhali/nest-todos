@@ -71,3 +71,10 @@ export const ACCEPTED_FILE_TYPES = ".pdf, .jpg, .jpeg, .png, .docx";
 export interface viewProject extends ProjectInit {
 
 }
+export const ACCEPTED_FILE_MIME_TYPES = [
+    "application/pdf",
+    "image/jpeg",
+    "image/png",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+];
+

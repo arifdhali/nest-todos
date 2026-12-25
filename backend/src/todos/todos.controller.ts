@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, DefaultValuePipe, ParseBoolPipe } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, DefaultValuePipe, ParseBoolPipe, UseInterceptors, UploadedFiles } from '@nestjs/common';
 import { TodosService } from './todos.service.js';
 import { CreateTodoDto } from './dto/create-todo.dto.js';
 import { UpdateTodoDto } from './dto/update-todo.dto.js';
@@ -7,6 +7,8 @@ import { AuthGuard } from '../auth/guard/auth.guard.js';
 import { MetaResponse } from '../common/interceptor/response.interceptor.js';
 import { CompletedState, FindTodoQueryDto } from './dto/find-todo.dto.js';
 import type { userType } from '../common/constant/constant.js';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { memoryStorage } from 'multer';
 
 
 
@@ -27,14 +29,23 @@ export class TodosController {
 
 
   @Post("create")
-  async create(@CurrentUser() user: userType, @Body() createTodo: CreateTodoDto): Promise<MetaResponse> {
-
-    let inserted = await this.todosService.create(user, createTodo)
-
-    return {
-      message: inserted.msg,
-      data: inserted.todo
+  @UseInterceptors(FilesInterceptor("attachment", 5, {
+    storage: memoryStorage(),
+    limits: {
+      fileSize: 5 * 1024 * 1024
     }
+  }))
+  async create(@CurrentUser() user: userType, @Body() createTodo: CreateTodoDto, @UploadedFiles() files: Express.Multer.File[]): Promise<void> {
+
+
+    console.log(files)
+
+    let inserted = await this.todosService.create(user, createTodo, files)
+
+    // return {
+    //   message: inserted.msg,
+    //   data: inserted.todo
+    // }
 
   }
 

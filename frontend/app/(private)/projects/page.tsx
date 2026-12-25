@@ -2,7 +2,7 @@
 import API from '@/lib/api/API';
 import { AllProjects } from '@/types/global';
 import { isAxiosError } from 'axios';
-import React, { useEffect, useState } from 'react'
+import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner';
 import Link from "next/link";
 import {
@@ -77,15 +77,22 @@ const Page = () => {
         }
         getProjects();
     }, [])
-    const handleDropTask = (projectID: string, to: LaneType) => {
-        if (!draggedProject) return;
-        setPendingMove({
-            projectId: projectID,
-            from: draggedProject.from,
-            to
-        })
-        setDraggedProject(null)
-    }
+    const handleDropTask = useCallback(
+        (projectID: string, to: LaneType) => {
+
+            if (!draggedProject) return;
+
+            setPendingMove({
+                projectId: projectID,
+                from: draggedProject.from,
+                to
+            });
+
+            setDraggedProject(null);
+
+        },
+        [draggedProject]
+    );
     const handleCofirmMove = async () => {
         setLoading(true)
         if (!pendingMove) return;

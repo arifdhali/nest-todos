@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type DragEvent } from "react";
+import { memo, useEffect, useState, type DragEvent } from "react";
 import { ProjectInit, ProjectWithMembers } from "@/types/global";
 import { EyeIcon, IndianRupee, PenBox, Trash } from "lucide-react";
 import Link from "next/link";
@@ -55,14 +55,14 @@ const styles: Record<LaneType, { bar: string; badge: string; over: string; avata
     },
 };
 
-export const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, draggedProject, onDragStart, onDragEnd, onDropTask }: BoardLaneProps) => {
+export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick, draggedProject, onDragStart, onDragEnd, onDropTask }: BoardLaneProps) => {
 
     const [isOver, setIsOver] = useState(false);
     const style = styles[type];
 
     const canDrop = draggedProject != null && allowedTransitions[draggedProject?.from].includes(type);
 
-
+    console.count(`BoardLane rendered: ${type}`);
     const handleDrop = (e: DragEvent<HTMLElement>) => {
         e.preventDefault();
         setIsOver(false);
@@ -78,7 +78,6 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, dra
     }, [canDrop]);
     return (
         <section
-
             className={`min-w-70 flex-1 rounded-2xl border border-t-4 border-gray-200 p-4 transition ${style.bar} ${isOver ? `ring-2 ${style.over}` : "bg-gray-50/60"}`}
         >
             <div className="mb-4 flex items-center justify-between">
@@ -145,7 +144,7 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, dra
                             const members = "members" in task ? task.members : [];
                             return (
                                 <motion.article
-                                    draggable
+                                    draggable={type !== "completed"}
                                     key={task.id}
                                     tabIndex={0}
                                     className="cursor-grab rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
@@ -237,4 +236,4 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, dra
             </div>
         </section >
     );
-};
+});

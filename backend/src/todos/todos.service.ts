@@ -2,147 +2,152 @@ import { BadGatewayException, BadRequestException, ConflictException, ForbiddenE
 import { CreateTodoDto, SharedPermissionDto } from './dto/create-todo.dto.js';
 import { UpdateTodoDto } from './dto/update-todo.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
-import type { userType } from '../common/constant/constant.js';
+import { FILE_EXTENSIONS, type userType } from '../common/constant/constant.js';
 import { FindTodoQueryDto } from './dto/find-todo.dto.js';
+import { saveAttachment } from '../common/utils/file.js';
 
 @Injectable()
 export class TodosService {
+  private folderName: string = "tasks";
   constructor(private readonly prismaService: PrismaService) { }
 
-  async create(user: userType, createTodoDto: CreateTodoDto) {
-    return this.prismaService.$transaction(async (tx) => {
+  async create(user: userType, createTodoDto: CreateTodoDto, files?: Express.Multer.File[]) {
 
-      let isUser = await tx.users.findFirst({
-        where: {
-          id: user.sub,
-          status: true
-        },
-        select: {
-          id: true
-        }
-      })
+    const attachments = await Promise.all((files ?? [])?.map((file) => (saveAttachment(file, this.folderName, FILE_EXTENSIONS))));
+    console.log(attachments)
+    // return this.prismaService.$transaction(async (tx) => {
 
-      if (!isUser) {
-        throw new ForbiddenException("Your account is inactive or unavailable")
-      }
-      const sharedUsersList = createTodoDto.shared_with ?? [];
-      let isSelfSharing = createTodoDto.shared_with?.find((u) => u.id == user.sub);
+    //   let isUser = await tx.users.findFirst({
+    //     where: {
+    //       id: user.sub,
+    //       status: true
+    //     },
+    //     select: {
+    //       id: true
+    //     }
+    //   })
 
-      if (isSelfSharing) {
-        throw new ForbiddenException("Self sharing is not allowed")
-      }
+    //   if (!isUser) {
+    //     throw new ForbiddenException("Your account is inactive or unavailable")
+    //   }
+    //   const sharedUsersList = createTodoDto.shared_with ?? [];
+    //   let isSelfSharing = createTodoDto.shared_with?.find((u) => u.id == user.sub);
 
-      //  removing duplicate id and making unique
-      let uniqueSharedUsers = new Map(createTodoDto.shared_with?.map((users) => [users.id, users] as const))
+    //   if (isSelfSharing) {
+    //     throw new ForbiddenException("Self sharing is not allowed")
+    //   }
 
-      if (sharedUsersList.length != uniqueSharedUsers.size) {
-        throw new ForbiddenException("Duplicate users found!")
+    //   //  removing duplicate id and making unique
+    //   let uniqueSharedUsers = new Map(createTodoDto.shared_with?.map((users) => [users.id, users] as const))
 
-      }
-      const sharedUserIds = [...uniqueSharedUsers.keys()];
+    //   if (sharedUsersList.length != uniqueSharedUsers.size) {
+    //     throw new ForbiddenException("Duplicate users found!")
 
-      if (sharedUserIds.length >= 1) {
-        let verifyAllUsers = await tx.users.findMany({
-          where: {
-            id: {
-              in: sharedUserIds
-            },
-            status: true
-          },
-          select: {
-            id: true,
-            email: true,
-            user_name: true
-          }
-        })
-        if (!verifyAllUsers.length) {
-          throw new NotFoundException("Given users is not found or Invalid")
-        }
+    //   }
+    //   const sharedUserIds = [...uniqueSharedUsers.keys()];
 
-        if (sharedUserIds.length != verifyAllUsers.length) {
-          throw new BadRequestException('One or more users do not exist')
-        }
-      }
+    //   if (sharedUserIds.length >= 1) {
+    //     let verifyAllUsers = await tx.users.findMany({
+    //       where: {
+    //         id: {
+    //           in: sharedUserIds
+    //         },
+    //         status: true
+    //       },
+    //       select: {
+    //         id: true,
+    //         email: true,
+    //         user_name: true
+    //       }
+    //     })
+    //     if (!verifyAllUsers.length) {
+    //       throw new NotFoundException("Given users is not found or Invalid")
+    //     }
 
-      let todo = await tx.todo.create({
-        data: {
-          project_id: createTodoDto.project_id,
-          user_id: user.sub,
-          subject: createTodoDto.subject,
-          description: createTodoDto.description,
-          shareable: sharedUserIds.length >= 1,
-          priority: createTodoDto.priority,
-        }
-      })
+    //     if (sharedUserIds.length != verifyAllUsers.length) {
+    //       throw new BadRequestException('One or more users do not exist')
+    //     }
+    //   }
 
-      if (!todo) {
-        throw new BadGatewayException("Todo creation failed")
-      }
-      if (uniqueSharedUsers.size > 0) { }
-      await tx.sharedTodos.createMany({
-        data: [...uniqueSharedUsers.values()].map((u) => ({
-          todo_id: todo.id,
-          sender_id: user.sub,
-          reciver_id: u.id,
-          can_read: u.read,
-          can_write: u.write
-        }))
-      })
+    //   let todo = await tx.todo.create({
+    //     data: {
+    //       project_id: createTodoDto.project_id,
+    //       user_id: user.sub,
+    //       subject: createTodoDto.subject,
+    //       description: createTodoDto.description,
+    //       shareable: sharedUserIds.length >= 1,
+    //       priority: createTodoDto.priority,
+    //     }
+    //   })
 
-      let sharedTodoInfo = await tx.todo.findMany({
-        where: {
-          id: todo.id,
-          user_id: user.sub,
-          status: true,
-        },
-        select: {
-          id: true,
-          subject: true,
-          description: true,
-          shareable: true,
-          shareTodos: {
-            select: {
-              id: true,
-              receiver: {
-                select: {
-                  id: true,
-                  first_name: true,
-                  last_name: true
-                }
-              },
-              can_read: true,
-              can_write: true
-            }
-          }
+    //   if (!todo) {
+    //     throw new BadGatewayException("Todo creation failed")
+    //   }
+    //   if (uniqueSharedUsers.size > 0) { }
+    //   await tx.sharedTodos.createMany({
+    //     data: [...uniqueSharedUsers.values()].map((u) => ({
+    //       todo_id: todo.id,
+    //       sender_id: user.sub,
+    //       reciver_id: u.id,
+    //       // can_read: u.read,
+    //       // can_write: u.write
+    //     }))
+    //   })
 
-        },
-      })
-      let result = sharedTodoInfo.map((todos) => {
-        return {
-          id: todos.id,
-          subject: todos.subject,
-          description: todos.description,
-          ...(todos.shareTodos.length >= 1 && (
-            {
-              share_info: todos.shareTodos.map((share) => ({
-                id: share.id,
-                receiver: `${share.receiver.first_name} ${share.receiver.last_name}`,
-                can_read: share.can_read,
-                can_write: share.can_write,
-              }))
-            }
-          ))
-        }
-      })
+    //   let sharedTodoInfo = await tx.todo.findMany({
+    //     where: {
+    //       id: todo.id,
+    //       user_id: user.sub,
+    //       status: true,
+    //     },
+    //     select: {
+    //       id: true,
+    //       subject: true,
+    //       description: true,
+    //       shareable: true,
+    //       shareTodos: {
+    //         select: {
+    //           id: true,
+    //           receiver: {
+    //             select: {
+    //               id: true,
+    //               first_name: true,
+    //               last_name: true
+    //             }
+    //           },
+    //           can_read: true,
+    //           can_write: true
+    //         }
+    //       }
 
-      // here i need to call notifications services
-      // NotifcationServices()
+    //     },
+    //   })
+    //   let result = sharedTodoInfo.map((todos) => {
+    //     return {
+    //       id: todos.id,
+    //       subject: todos.subject,
+    //       description: todos.description,
+    //       ...(todos.shareTodos.length >= 1 && (
+    //         {
+    //           share_info: todos.shareTodos.map((share) => ({
+    //             id: share.id,
+    //             receiver: `${share.receiver.first_name} ${share.receiver.last_name}`,
+    //             can_read: share.can_read,
+    //             can_write: share.can_write,
+    //           }))
+    //         }
+    //       ))
+    //     }
+    //   })
 
-      return {
-        msg: "You have added a todo successfully",
-        todo: result
-      }
-    })
+    //   // here i need to call notifications services
+    //   // NotifcationServices()
+
+    //   return {
+    //     msg: "You have added a todo successfully",
+    //     todo: result
+    //   }
+    // })
   }
 
   async findAll(user: userType, query: FindTodoQueryDto) {

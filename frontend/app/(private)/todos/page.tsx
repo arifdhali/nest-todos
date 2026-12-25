@@ -74,7 +74,6 @@ import { Field, FieldLabel } from "@/components/ui/field";
 export default function TodosPage() {
     const [todos, setTodos] = useState<AllTodos[]>([]);
     const [search, setSearch] = useState("");
-    const [showMore, setShowMore] = useState(false);
     const [forceDelete, setForceDelete] = useState(false);
     const [selectedTodos, setSelectedTodos] = useState<string[]>([]);
     const [openModal, setOpenModal] = useState({

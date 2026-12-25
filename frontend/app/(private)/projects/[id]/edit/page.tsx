@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { isAxiosError } from "axios";
 import { toast } from "sonner";
-import { IndianRupee, FolderPlus } from "lucide-react";
+import { IndianRupee, FolderPlus, Paperclip } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,13 +32,14 @@ import API from "@/lib/api/API";
 import { useEffect, useState } from "react";
 import { FullScreenLoader } from "@/components/fullScreenLoader";
 import moment from "moment";
+import { ACCEPTED_FILE_TYPES } from "@/types/global";
 
 export default function AddProjectPage() {
 
     const router = useRouter();
     const { id } = useParams<{ id: string }>();
     const [loading, setLoading] = useState(false);
-
+    const [existingAttachment, setExistingAttachment] = useState<{ url: string; title: string } | null>(null);
     const { control, handleSubmit, formState, setError, reset } = useForm<AddProjectValues>({
         resolver: zodResolver(addProjectSchema),
         defaultValues: {
@@ -47,49 +48,60 @@ export default function AddProjectPage() {
             budget: "",
             startDate: "",
             endDate: "",
-            status: false
+            status: false,
+            attachment: null
         }
     });
 
     useEffect(() => {
-
-
         async function fetchProject() {
             setLoading(true)
             try {
                 const response = await API.get(`/projects/${id}`)
                 if (response.data.success) {
                     const project = response.data.data;
+                    setExistingAttachment({
+                        url: project.attachment_url ?? null,
+                        title: project.attachment_name
+                    });
                     reset({
                         title: project.title,
                         description: project.description,
                         budget: project.budget,
                         status: project.status,
                         startDate: moment(project.startDate).format("YYYY-MM-DD"),
-                        endDate: moment(project.endDate).format("YYYY-MM-DD")
+                        endDate: moment(project.endDate).format("YYYY-MM-DD"),
+                        attachment: null
                     })
                 }
             } catch (err) {
-                router.back()
+                // router.back()
             } finally {
                 setLoading(false)
             }
         }
         fetchProject();
-    }, [])
+    }, [id, reset, router])
 
     const addProjectSubmitForm = async (data: AddProjectValues) => {
         try {
+            const { attachment, ...rest } = data;
 
             const payload = {
-                ...data,
+                ...rest,
                 startDate: new Date(data.startDate).toISOString(),
                 endDate: new Date(data.endDate).toISOString()
             };
-            console.log(payload)
+            const formdata = new FormData();
 
-            const response = await API.patch(`/projects/${id}/update`, payload);
-
+            Object.entries(payload).forEach(([key, value]) => {
+                formdata.append(key, String(value))
+            })
+            if (attachment) {
+                formdata.append("attachment", attachment)
+            }
+            console.log(formdata)
+            const response = await API.patch(`/projects/${id}/update`, formdata);
             if (response.data?.success) {
                 toast.success(response.data?.message || "Project updated successfully");
                 router.back();
@@ -98,33 +110,19 @@ export default function AddProjectPage() {
         } catch (err: unknown) {
 
             if (isAxiosError(err)) {
-
                 const errors = err.response?.data?.errors;
-
                 if (errors && typeof errors === "object") {
-
                     Object.entries(errors).forEach(([key, message]) => {
-
                         setError(key as keyof AddProjectValues, {
                             type: "server",
                             message: String(message)
                         });
-
                     });
-
                 } else {
-
-                    toast.error(
-                        err.response?.data?.message ||
-                        "Failed to create project"
-                    );
-
+                    toast.error(err.response?.data?.message || "Failed to create project");
                 }
-
             } else {
-
                 toast.error("Something went wrong");
-
             }
         }
     };
@@ -148,47 +146,33 @@ export default function AddProjectPage() {
 
             <Card className="">
                 <CardContent className="p-6 sm:p-8 relative">
-                    {
-                        loading && <FullScreenLoader />
-                    }
+                    {loading && <FullScreenLoader />}
                     <form onSubmit={handleSubmit(addProjectSubmitForm)} className="space-y-6">
-
                         <FieldSet>
                             <FieldGroup>
                                 <Controller
                                     name="title"
                                     control={control}
                                     render={({ field, fieldState }) => (
-
                                         <Field data-invalid={fieldState.invalid}>
-
                                             <FieldLabel htmlFor="title">
                                                 Project Title
-                                                <span className="text-red-600">
-                                                    *
-                                                </span>
+                                                <span className="text-red-600">*</span>
                                             </FieldLabel>
-
                                             <Input
                                                 {...field}
                                                 id="title"
                                                 placeholder="e.g. E-commerce Platform"
                                                 aria-invalid={fieldState.invalid}
                                             />
-
                                             {fieldState.error && (
                                                 <FieldError>
                                                     {fieldState.error.message}
                                                 </FieldError>
                                             )}
-
                                         </Field>
-
                                     )}
                                 />
-
-                                {/* Description */}
-
                                 <Controller
                                     name="description"
                                     control={control}
@@ -224,7 +208,6 @@ export default function AddProjectPage() {
                                     )}
                                 />
 
-                                {/* Budget and Status */}
 
                                 <div className="grid gap-5 md:grid-cols-2">
 
@@ -309,7 +292,6 @@ export default function AddProjectPage() {
 
                                 </div>
 
-                                {/* Project Timeline */}
 
                                 <div className="grid gap-5 md:grid-cols-2">
 
@@ -358,7 +340,6 @@ export default function AddProjectPage() {
                                                         *
                                                     </span>
                                                 </FieldLabel>
-
                                                 <Input
                                                     {...field}
                                                     id="endDate"
@@ -371,9 +352,64 @@ export default function AddProjectPage() {
                                                         {fieldState.error.message}
                                                     </FieldError>
                                                 )}
+                                            </Field>
+                                        )}
+                                    />
+
+                                    <Controller
+                                        name="attachment"
+                                        control={control}
+                                        render={({ field, fieldState }) => (
+                                            <Field data-invalid={fieldState.invalid}>
+
+                                                <FieldLabel htmlFor={field.name}>
+                                                    Attachment
+                                                </FieldLabel>
+
+                                                {existingAttachment?.url && (
+                                                    <div className="flex items-center gap-3 rounded-md border bg-slate-50 p-3">
+
+                                                        <Paperclip className="size-5 shrink-0 text-violet-600" />
+
+                                                        <a
+                                                            href={`${process.env.NEXT_PUBLIC_SERVER}${existingAttachment.url}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="min-w-0 truncate text-sm font-medium hover:underline"
+                                                        >
+                                                            {existingAttachment.title}
+                                                        </a>
+
+                                                        <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                                            Uploaded
+                                                        </span>
+
+                                                    </div>
+                                                )}
+
+                                                <Input
+                                                    id={field.name}
+                                                    name={field.name}
+                                                    type="file"
+                                                    ref={field.ref}
+                                                    onBlur={field.onBlur}
+                                                    aria-invalid={fieldState.invalid}
+                                                    onChange={(e) =>
+                                                        field.onChange(e.target.files?.[0] ?? null)
+                                                    }
+                                                />
+
+                                                <p className="text-xs text-muted-foreground">
+                                                    {existingAttachment?.url
+                                                        ? "Select a new file to replace the existing attachment."
+                                                        : "Maximum file size: 5 MB."}
+                                                </p>
+
+                                                {fieldState.invalid && (
+                                                    <FieldError errors={[fieldState.error]} />
+                                                )}
 
                                             </Field>
-
                                         )}
                                     />
 
@@ -381,30 +417,21 @@ export default function AddProjectPage() {
 
                                 {/* Form Actions */}
 
-                                <div className="flex justify-end gap-3
-                                      pt-6">
-
+                                <div className="flex justify-end gap-3 pt-6">
                                     <Button type="button" variant="outline" disabled={formState.isSubmitting} onClick={() => router.push("/dashboard/projects")}>
                                         Cancel
                                     </Button>
-
-                                    <Button type="submit" disabled={formState.isSubmitting} className="bg-violet-600 font-semibold text-white hover:bg-violet-700"                                    >
-
+                                    <Button type="submit" disabled={formState.isSubmitting} className="bg-violet-600 font-semibold text-white hover:bg-violet-700" >
                                         {formState.isSubmitting && (
                                             <Spinner />
                                         )}
                                         {formState.isSubmitting ? "Updating... Project..." : "Update Project"}
 
                                     </Button>
-
                                 </div>
-
                             </FieldGroup>
-
                         </FieldSet>
-
                     </form>
-
                 </CardContent>
 
             </Card>

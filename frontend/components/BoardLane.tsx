@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type DragEvent } from "react";
 import { ProjectInit, ProjectWithMembers } from "@/types/global";
-import { EyeIcon, PenBox, Trash } from "lucide-react";
+import { EyeIcon, IndianRupee, PenBox, Trash } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "./ui/skeleton";
 export type LaneType = "not_assigned" | "assigned" | "completed";
@@ -188,8 +188,13 @@ export const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, dra
 
                                     <div className="mt-3 flex items-center justify-between gap-2">
                                         <div className="flex justify-between w-full">
-                                            <div className={`rounded-md px-2 py-1 text-xs font-medium capitalize ${style.badge}`}>
-                                                {task.project_status.replace(/_/g, " ")}
+                                            <div className="grid grid-cols-2 gap-2">
+                                                <div className={`rounded-md px-2 py-1 text-xs font-medium capitalize ${style.badge}`}>
+                                                    {task.project_status.replace(/_/g, " ")}
+                                                </div>
+                                                <div className="flex items-center rounded-md px-2 py-1   font-medium capitalize bg-blue-100 text-blue-500 text-xs">
+                                                    <IndianRupee size={14} />
+                                                    {task.budget}</div>
                                             </div>
                                             {
                                                 type == "not_assigned" && (

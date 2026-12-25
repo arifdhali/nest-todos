@@ -4,12 +4,14 @@ import { BadRequestException, ValidationPipe } from '@nestjs/common';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor.js';
 import { GlobalFiltersFilter } from './common/filters/global-filters.filter.js';
 import cookieParser from 'cookie-parser';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import { join } from 'path';
 let port = process.env.SERVER_PORT;
 const SERVER_HOST = process.env.SERVER_HOST
 async function bootstrap() {
 
   try {
-    const app = await NestFactory.create(AppModule);
+    const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
     app.enableCors({
       origin: [
@@ -45,6 +47,9 @@ async function bootstrap() {
     app.enableShutdownHooks()
     app.useGlobalInterceptors(new ResponseInterceptor())
     app.useGlobalFilters(new GlobalFiltersFilter())
+    app.useStaticAssets(join(process.cwd(), "uploads"), {
+      prefix: "/media/"
+    });
     await app.listen(port ?? 3000, SERVER_HOST as string);
     console.log(`Application listening in port: http://${SERVER_HOST}:${port}`);
   } catch (error) {

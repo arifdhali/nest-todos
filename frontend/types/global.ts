@@ -39,6 +39,7 @@ export interface ProjectInit {
     title: string;
     status: boolean;
     project_status: string;
+    budget: string;
 }
 
 interface Members {
@@ -65,3 +66,8 @@ export interface PaginationMeta {
     hasPreviousPage: boolean;
 }
 export const ACCEPTED_FILE_TYPES = ".pdf, .jpg, .jpeg, .png, .docx";
+
+
+export interface viewProject extends ProjectInit {
+
+}

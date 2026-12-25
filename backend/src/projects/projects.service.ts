@@ -1,15 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
 import { userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
 import { ProjectStatus, UpdateProjectDto } from './dto/update-project.dto.js';
 import { deleteStoredFile, saveAttachment } from '../common/utils/file.js';
-import type { Express } from 'express';
 
 @Injectable()
 export class ProjectsService {
-
+    private folderName: string = "projects"
     constructor(
         private readonly prismaService: PrismaService,
         private readonly userServices: UsersService) {
@@ -25,9 +24,14 @@ export class ProjectsService {
             "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"
         };
 
+        if (new Date(CreateProjectDto.endDate) < new Date(CreateProjectDto.startDate)) {
+            throw new BadRequestException("End date cannot be before start date.");
+        }
+
+
         await this.userServices.findByID(user.sub);
 
-        const savedFile = file ? await saveAttachment(file, "projects", FILE_EXTENSIONS) : null;
+        const savedFile = file ? await saveAttachment(file, this.folderName, FILE_EXTENSIONS) : null;
 
         try {
 
@@ -35,7 +39,8 @@ export class ProjectsService {
                 data: {
                     user_id: user.sub,
                     project_status: "PENDING",
-                    attachment: savedFile?.attachment,
+                    attachment_url: savedFile?.attachment,
+                    attachment_name: savedFile?.attachment_name,
                     ...(CreateProjectDto),
                 }
             });
@@ -70,10 +75,19 @@ export class ProjectsService {
                 startDate: true,
                 endDate: true,
                 status: true,
+                attachment_name: true,
+                attachment_url: true,
             }
         });
+        if (!project) {
+            throw new NotFoundException("Project not found");
+        }
+        const { attachment_url, ...rest } = project;
 
-        return project;
+        return {
+            ...rest,
+            attachment_url: attachment_url ? `/media/${attachment_url}` : null
+        };
 
 
 
@@ -122,7 +136,8 @@ export class ProjectsService {
                 id: true,
                 title: true,
                 project_status: true,
-                status: true
+                status: true,
+                budget: true
             }
         })
 
@@ -138,6 +153,7 @@ export class ProjectsService {
             select: {
                 id: true,
                 title: true,
+                budget: true,
                 project_status: true,
                 projectsAssigned: {
                     select: {
@@ -166,6 +182,7 @@ export class ProjectsService {
                 id: true,
                 title: true,
                 project_status: true,
+                budget: true,
                 projectsAssigned: {
                     select: {
                         MembersAssigned: {
@@ -189,17 +206,19 @@ export class ProjectsService {
                 id: assigned.id,
                 title: assigned.title,
                 project_status: assigned.project_status,
+                budget: assigned.budget,
                 members: assigned.projectsAssigned.map((member) => ({
                     id: member.MembersAssigned.id,
                     first_name: member.MembersAssigned.first_name
                 }))
 
             })),
-            completed: completedProjects.map((assigned) => ({
-                id: assigned.id,
-                title: assigned.title,
-                project_status: assigned.project_status,
-                members: assigned.projectsAssigned.map((member) => ({
+            completed: completedProjects.map((complete) => ({
+                id: complete.id,
+                title: complete.title,
+                project_status: complete.project_status,
+                budget: complete.budget,
+                members: complete.projectsAssigned.map((member) => ({
                     id: member.MembersAssigned.id,
                     first_name: member.MembersAssigned.first_name
                 }))
@@ -210,30 +229,66 @@ export class ProjectsService {
 
     }
 
-    async update(user: userType, data: UpdateProjectDto, projectID: string) {
+    async update(user: userType, data: UpdateProjectDto, projectID: string, file?: Express.Multer.File) {
 
+        const FILE_EXTENSIONS: Record<string, string> = {
+            "application/pdf": ".pdf",
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"
+        };
 
+        console.log(data)
         await this.userServices.findByID(user.sub);
-        let isProjectExits = await this.prismaService.projects.findFirst({
+        let existingProject = await this.prismaService.projects.findFirst({
             where: {
-                id: projectID
+                id: projectID,
+                user_id: user.sub
             }
         });
-        if (!isProjectExits) {
-            throw new NotFoundException("Projects is not found.");
+        if (!existingProject) {
+            throw new NotFoundException("Project is not found.");
         }
         const { project_status, ...rest } = data;
 
-        console.log(data)
-        // let updated = await this.prismaService.projects.update({
-        //     where: {
-        //         id: projectID
-        //     },
-        //     data
+        const startDate = data.startDate ?? existingProject.startDate;
+        const endDate = data.endDate ?? existingProject.endDate;
 
-        // });
+        if (new Date(endDate) < new Date(startDate)) {
+            throw new BadRequestException("End date cannot be before start date.");
+        }
 
-        // return updated
+        const attachmentData = file ? await saveAttachment(file, this.folderName, FILE_EXTENSIONS) : null;
+
+        let updated;
+        try {
+            updated = await this.prismaService.projects.update({
+                where: {
+                    id: projectID
+                },
+                data: {
+                    ...rest,
+                    ...(project_status !== undefined && {
+                        project_status: project_status
+                    }),
+                    ...(attachmentData && {
+                        attachment_url: attachmentData.attachment,
+                        attachment_name: attachmentData?.attachment_name,
+                    })
+                }
+            })
+
+        } catch (error) {
+            if (attachmentData) {
+                await deleteStoredFile(attachmentData.attachment)
+            }
+            throw error;
+        }
+
+        if (attachmentData && existingProject.attachment_url) {
+            await deleteStoredFile(existingProject.attachment_url)
+        }
+        return updated
     }
     async viewProject(user: userType, projectID: string) {
         await this.userServices.findByID(user.sub)
@@ -260,7 +315,7 @@ export class ProjectsService {
         const isProjectsHas = await this.prismaService.projects.findMany({
             where: {
                 id: projectID,
-                project_status: "ASSIGNED",
+                project_status: ProjectStatus.ASSIGNED,
                 todo: {
                     some: {}
                 },

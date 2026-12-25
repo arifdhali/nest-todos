@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `projects` MODIFY `project_status` ENUM('PENDING', 'NOT_ASSIGNED', 'ASSIGNED', 'COMPLETED') NOT NULL DEFAULT 'PENDING';

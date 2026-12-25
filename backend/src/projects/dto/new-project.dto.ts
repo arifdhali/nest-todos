@@ -12,7 +12,7 @@ import {
     IsInt,
     Max
 } from 'class-validator';
-function parseBoolean({ obj, key }: TransformFnParams): unknown {
+export function parseBoolean({ obj, key }: TransformFnParams): unknown {
     const value = (obj as Record<string, unknown>)[key];
 
     if (value === 'true') return true;

@@ -1,14 +1,21 @@
 import { OmitType, PartialType } from "@nestjs/mapped-types";
-import { CreateProjectDto } from "./new-project.dto.js";
-import { IsEnum, IsOptional } from "class-validator";
+import { CreateProjectDto, parseBoolean } from "./new-project.dto.js";
+import { IsBoolean, IsEnum, IsOptional } from "class-validator";
+import { Transform } from "class-transformer";
 
 export enum ProjectStatus {
-    NOT_ASSIGNED = "not_assigned",
-    ASSIGNED = "assigned",
-    COMPLETED = "completed",
+    PENDING = "PENDING",
+    NOT_ASSIGNED = "NOT_ASSIGNED",
+    ASSIGNED = "ASSIGNED",
+    COMPLETED = "COMPLETED",
 }
 export class UpdateProjectDto extends PartialType(OmitType(CreateProjectDto, ["status"] as const)) {
     @IsOptional()
     @IsEnum(ProjectStatus)
     project_status?: ProjectStatus;
+
+    @IsOptional()
+    @IsBoolean()
+    @Transform(parseBoolean, { toClassOnly: true })
+    status?: boolean;
 }

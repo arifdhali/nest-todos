@@ -1,14 +1,15 @@
 model Projects {
-    id             String        @id @default(uuid())
-    user_id        Int
-    title          String        @unique
-    description    String?
-    budget         Decimal       @db.Decimal(12, 2)
-    startDate      DateTime      @default(now())
-    endDate        DateTime      @default(now())
-    status         Boolean       @default(false)
-    project_status ProjectStatus @default(PENDING)
-    attachment     String?
+    id              String        @id @default(uuid())
+    user_id         Int
+    title           String        @unique
+    description     String?
+    budget          Decimal       @db.Decimal(12, 2)
+    startDate       DateTime      @default(now())
+    endDate         DateTime      @default(now())
+    status          Boolean       @default(false)
+    project_status  ProjectStatus @default(PENDING)
+    attachment_url  String?
+    attachment_name String?
 
     created_at DateTime @default(now())
     updated_at DateTime @default(now())
@@ -24,6 +25,7 @@ model Projects {
 
 enum ProjectStatus {
     PENDING
+    NOT_ASSIGNED
     ASSIGNED
     COMPLETED
 }

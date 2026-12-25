@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -35,6 +35,7 @@ import {
     TableHeader,
     TableRow
 } from "@/components/ui/table";
+import API from "@/lib/api/API";
 
 // Static Project Data
 const project = {
@@ -194,6 +195,7 @@ const priorityStyles: Record<string, string> = {
 };
 
 export default function ProjectDetailsPage() {
+    const [projects, setProject] = useState();
 
     const { id } = useParams<{ id: string }>();
 
@@ -271,23 +273,34 @@ export default function ProjectDetailsPage() {
         }
     ];
 
+    useEffect(() => {
+
+        async function fetchData() {
+            try {
+                const response = await API.get(`/projects/${id}`);
+                console.log(response.data);
+                if (response.data.success) {
+                    setProject(response.data.data)
+                }
+            } catch (err) {
+                console.log(err)
+            }
+        }
+        fetchData();
+    }, [])
+
     return (
         <div className="min-h-screen space-y-8 p-4 md:p-8">
 
             {/* Breadcrumb */}
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
-
-                <Link
-                    href="/dashboard/projects"
-                    className="hover:text-foreground"
-                >
+                <Link href="/projects" className="hover:text-foreground" >
                     Projects
                 </Link>
 
                 <ChevronRight size={16} />
-
                 <span className="truncate text-foreground">
-                    {project.title}
+                    {project?.title}
                 </span>
 
             </div>
@@ -431,7 +444,7 @@ export default function ProjectDetailsPage() {
                             </h2>
 
                             <p className="text-sm text-muted-foreground">
-                                {project.completedTasks} of {project.totalTasks} tasks completed
+                                {/* {project.completedTasks} of {project.totalTasks} tasks completed */}
                             </p>
 
                         </div>
@@ -439,7 +452,7 @@ export default function ProjectDetailsPage() {
                         <div className="flex items-center gap-2">
 
                             <span className="text-2xl font-bold text-violet-600">
-                                {progress}%
+                                {/* {progress}% */}
                             </span>
 
                             <span className="text-sm text-muted-foreground">

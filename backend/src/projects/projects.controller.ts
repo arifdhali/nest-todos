@@ -87,10 +87,17 @@ export class ProjectsController {
     }
 
     @Patch("/:id/update")
+    @UseInterceptors(FileInterceptor("attachment", {
+        storage: memoryStorage(),
+        limits: {
+            fileSize: 5 * 1024 * 1024,
+            files: 1
+        }
+    }))
     async updateProjectsById(@CurrentUser() user: userType, @Body() Body: UpdateProjectDto,
-        @Param('id', ParseUUIDPipe) id: string): Promise<MetaResponse> {
+        @Param('id', ParseUUIDPipe) id: string, @UploadedFile() file?: Express.Multer.File): Promise<MetaResponse> {
 
-        const result = await this.projectsService.update(user, Body, id);
+        await this.projectsService.update(user, Body, id, file);
 
         return {
             message: "Project update successfull",

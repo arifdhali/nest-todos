@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, TransformFnParams, Type } from 'class-transformer';
 import {
     IsString,
     IsNotEmpty,
@@ -12,7 +12,14 @@ import {
     IsInt,
     Max
 } from 'class-validator';
+function parseBoolean({ obj, key }: TransformFnParams): unknown {
+    const value = (obj as Record<string, unknown>)[key];
 
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+
+    return value;
+}
 export class CreateProjectDto {
 
     @IsString()
@@ -42,7 +49,8 @@ export class CreateProjectDto {
 
     @IsOptional()
     @IsBoolean()
-    status?: boolean = false;
+    @Transform(parseBoolean, { toClassOnly: true })
+    status?: boolean;
 }
 
 

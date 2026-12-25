@@ -8,6 +8,7 @@ import { MetaResponse } from '../common/interceptor/response.interceptor.js';
 import { MembersQueryDto } from './dto/members.dto.js';
 import { AddMembersDto } from './dto/add.dto.js';
 import { UpdateMemberDto } from './dto/update.dto.js';
+import { getPagination, getPaginationMeta } from '../common/utils/pagination.util.js';
 
 @Injectable()
 export class MembersService {
@@ -20,55 +21,63 @@ export class MembersService {
 
     async getMyMembers(user: userType, query: MembersQueryDto) {
         const { search, page, perPage } = query;
-        let skip = (page - 1) * perPage;
-
+        const { skip, take } = getPagination(page, perPage)
         await this.userService.findByID(user.sub);
 
-        let members = await this.prismaService.users.findMany({
-            where: {
-                addedBy: user.sub,
-                ...(search && {
-                    OR: [
-                        {
-                            first_name: {
-                                contains: search
-                            }
-                        },
-                        {
-                            last_name: {
-                                contains: search
-                            }
+        const [members, total] = await Promise.all([
+            this.prismaService.users.findMany({
+                where: {
+                    addedBy: user.sub,
+                    ...(search && {
+                        OR: [
+                            {
+                                first_name: {
+                                    contains: search
+                                }
+                            },
+                            {
+                                last_name: {
+                                    contains: search
+                                }
 
-                        },
-                        {
-                            email: {
-                                contains: search
+                            },
+                            {
+                                email: {
+                                    contains: search
+                                }
                             }
-                        }
-                    ]
+                        ]
 
-                })
+                    })
 
-            },
-            select: {
-                id: true,
-                first_name: true,
-                last_name: true,
-                email: true,
-                created_at: true,
-                status: true
-            },
-            take: perPage,
-            skip,
-            orderBy: {
-                created_at: "desc"
-            }
-        })
-        const payload = {
+                },
+                select: {
+                    id: true,
+                    first_name: true,
+                    last_name: true,
+                    email: true,
+                    created_at: true,
+                    status: true
+                },
+                take,
+                skip,
+                orderBy: {
+                    created_at: "desc"
+                }
+            }),
+
+            this.prismaService.users.count({
+                where: {
+                    addedBy: user.sub
+                }
+            })
+        ])
+
+
+        return {
             members: members,
-            meta: {}
-        }
-        return payload;
+            pagination: getPaginationMeta(page, perPage, total)
+        };
     }
 
     async addMembersByUser(user: userType, data: Omit<RegisterDto, "recaptcha_token">) {

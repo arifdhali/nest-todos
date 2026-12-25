@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { AuthGuard } from '../auth/guard/auth.guard.js';
 import { ProjectsService } from './projects.service.js';
 import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
@@ -6,6 +6,10 @@ import { CurrentUser } from '../common/decorator/current-user.decorator.js';
 import type { userType } from '../common/constant/constant.js';
 import { MetaResponse } from '../common/interceptor/response.interceptor.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
+import { FileInterceptor } from '@nestjs/platform-express';
+import type { Express } from 'express'
+import { saveAttachment } from '../common/utils/file.js';
+import { memoryStorage } from 'multer';
 
 @UseGuards(AuthGuard)
 @Controller('projects')
@@ -63,15 +67,20 @@ export class ProjectsController {
     }
 
     @Post("create")
-    async newProjects(@CurrentUser() user: userType, @Body() body: CreateProjectDto): Promise<MetaResponse> {
+    @UseInterceptors(FileInterceptor("attachment", {
+        storage: memoryStorage(),
+        limits: {
+            fileSize: 5 * 1024 * 1024,
+            files: 1
+        }
+    }))
+    async newProjects(@CurrentUser() user: userType, @Body() body: CreateProjectDto, @UploadedFile() file?: Express.Multer.File,): Promise<MetaResponse> {
 
-
-        const projectCreate = await this.projectsService.createProject(user, body,)
-
+        const created = await this.projectsService.createProject(user, body, file)
 
         return {
-            message: "Project created successfull",
-            data: null
+            message: created.message,
+            data: created.data
         }
 
 

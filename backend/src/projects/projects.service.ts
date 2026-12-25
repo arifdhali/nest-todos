@@ -4,6 +4,8 @@ import { userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
 import { ProjectStatus, UpdateProjectDto } from './dto/update-project.dto.js';
+import { deleteStoredFile, saveAttachment } from '../common/utils/file.js';
+import type { Express } from 'express';
 
 @Injectable()
 export class ProjectsService {
@@ -14,26 +16,43 @@ export class ProjectsService {
 
     }
 
-    async createProject(user: userType, CreateProjectDto: CreateProjectDto) {
 
+    async createProject(user: userType, CreateProjectDto: CreateProjectDto, file?: Express.Multer.File) {
+        const FILE_EXTENSIONS: Record<string, string> = {
+            "application/pdf": ".pdf",
+            "image/jpeg": ".jpg",
+            "image/png": ".png",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document": ".docx"
+        };
+
+        await this.userServices.findByID(user.sub);
+
+        const savedFile = file ? await saveAttachment(file, "projects", FILE_EXTENSIONS) : null;
 
         try {
-            await this.userServices.findByID(user.sub);
+
+            const project = await this.prismaService.projects.create({
+                data: {
+                    user_id: user.sub,
+                    project_status: "PENDING",
+                    attachment: savedFile?.attachment,
+                    ...(CreateProjectDto),
+                }
+            });
+
+            return {
+                message: "Project created successfully",
+                data: project
+            };
+
+
         } catch (err) {
+            if (savedFile) {
+                await deleteStoredFile(savedFile.attachment)
+            }
             throw err;
         }
 
-        let create = await this.prismaService.projects.create({
-            data: {
-                user_id: user.sub,
-                project_status: "PENDING",
-                ...(CreateProjectDto),
-            }
-        });
-
-
-
-        return true;
 
 
     }

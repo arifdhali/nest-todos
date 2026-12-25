@@ -1,26 +1,26 @@
 model Projects {
-    id          String   @id @default(uuid())
-    user_id Int
-    title       String   @unique    
-    description String?
-    budget      Decimal  @db.Decimal(12, 2)
-    startDate   DateTime @default(now())
-    endDate     DateTime @default(now())
-    status      Boolean  @default(false)
+    id             String        @id @default(uuid())
+    user_id        Int
+    title          String        @unique
+    description    String?
+    budget         Decimal       @db.Decimal(12, 2)
+    startDate      DateTime      @default(now())
+    endDate        DateTime      @default(now())
+    status         Boolean       @default(false)
     project_status ProjectStatus @default(PENDING)
+    attachment     String?
 
     created_at DateTime @default(now())
     updated_at DateTime @default(now())
 
     projectsAssigned ProjectsAssigned[]
-    todo Todo[]
-    users Users @relation(fields: [user_id],references: [id])
+    todo             Todo[]
+    users            Users              @relation(fields: [user_id], references: [id])
 
-    @@index([title,user_id])
+    @@index([title, user_id])
     @@index([startDate, endDate])
     @@map("projects")
 }
-
 
 enum ProjectStatus {
     PENDING

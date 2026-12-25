@@ -10,6 +10,7 @@ import {
     Trash2,
     EyeIcon,
     AlertTriangle,
+    XIcon,
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -41,6 +42,7 @@ import API from "@/lib/api/API";
 import moment from "moment";
 import { toast } from "sonner";
 import { PaginationMeta } from "@/types/global";
+import CustomPagination from "@/components/custom-pagination";
 
 interface Member {
     id: number;
@@ -67,23 +69,24 @@ const MembersPage = () => {
 
     const [deleteMember, setDeleteMember] = useState<Member | null>(null);
 
-    const [page, setPage] = useState(1);
     const [refreshKey, setRefreshKey] = useState(0);
 
-    const perPage = 10;
-
+    const [page, setPage] = useState(1);
+    const [perPage, setPerPage] = useState(10);
     const [pagination, setPagination] = useState<PaginationMeta>({
-        page: 1,
-        perPage: 10,
+        page: page,
+        perPage: perPage,
         total: 0,
         totalPages: 0,
+        hasNextPage: true,
+        hasPreviousPage: false
     });
-
 
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(search.trim());
             setPage(1);
+            setPerPage(10)
         }, 400);
 
         return () => clearTimeout(timer);
@@ -95,7 +98,6 @@ const MembersPage = () => {
 
         const getMyMembers = async () => {
             setLoading(true);
-
             try {
                 const response = await API.get("/members", {
                     params: {
@@ -110,23 +112,12 @@ const MembersPage = () => {
 
                 if (response.data.success) {
                     setMembers(response.data.data?.members ?? []);
-
-                    setPagination(
-                        response.data.pagination ?? {
-                            page,
-                            perPage,
-                            total: response.data.data?.length ?? 0,
-                            totalPages: 1,
-                        },
-                    );
-
+                    setPagination(response.data.data?.pagination)
                     setSelectedMembers([]);
                 }
             } catch (err) {
                 if (controller.signal.aborted) return;
-                toast.error(isAxiosError(err) ? err.response?.data?.message || "Something went wrong!"
-                    : "Something went wrong!",
-                );
+                toast.error(isAxiosError(err) ? err.response?.data?.message || "Something went wrong!" : "Something went wrong!");
             } finally {
                 if (!controller.signal.aborted) {
                     setLoading(false);
@@ -137,19 +128,10 @@ const MembersPage = () => {
         getMyMembers();
 
         return () => controller.abort();
-    }, [page, debouncedSearch, refreshKey]);
+    }, [perPage, page, debouncedSearch, refreshKey]);
 
-    const isAllSelected =
-        members.length > 0 &&
-        members.every((member) => selectedMembers.includes(member.id));
-
-    const handleSelectAll = (checked: boolean) => {
-        setSelectedMembers(checked ? members.map((member) => member.id) : []);
-    };
     const handleSelectMember = (memberId: number, checked: boolean) => {
-        setSelectedMembers((prev) =>
-            checked ? [...new Set([...prev, memberId])] : prev.filter((id) => id !== memberId),
-        );
+        setSelectedMembers((prev) => checked ? [...new Set([...prev, memberId])] : prev.filter((id) => id !== memberId),);
     };
 
     const confirmDeleteMember = async () => {
@@ -165,8 +147,8 @@ const MembersPage = () => {
             if (response.data.success) {
                 toast.success(response.data.message || "Member removed successfully");
                 setDeleteMember(null);
-                if (members.length === 1 && page > 1) {
-                    setPage((prev) => prev - 1);
+                if (members.length === 1 && pagination.page > 1) {
+                    // setPage((prev) => prev - 1);
                 } else {
                     setRefreshKey((prev) => prev + 1);
                 }
@@ -179,8 +161,11 @@ const MembersPage = () => {
             setDeleteLoading(false);
         }
     };
-    console.log(deleteMember)
 
+    const handlePerPageChange = (value: number) => {
+        setPerPage(value);
+        setPage(1);
+    };
     return (
         <>
             <div className="p-8">
@@ -217,6 +202,13 @@ const MembersPage = () => {
                                 onChange={(e) => setSearch(e.target.value)}
                                 className="pl-10"
                             />
+                            {
+                                search.length >= 1 && (
+                                    <div onClick={() => setSearch("")} className="absolute top-1/2  right-2 -translate-y-1/2 bg-white p-2 cursor-pointer">
+                                        <XIcon />
+                                    </div>
+                                )
+                            }
                         </div>
                     </CardContent>
                 </Card>
@@ -228,7 +220,7 @@ const MembersPage = () => {
                             <TableHeader className="bg-violet-100">
                                 <TableRow>
                                     <TableHead className="w-15 px-5">
-                                        <Checkbox
+                                        {/* <Checkbox
                                             className="cursor-pointer w-5 h-5 border-violet-400"
                                             aria-label="Select all members"
                                             checked={isAllSelected}
@@ -236,7 +228,7 @@ const MembersPage = () => {
                                             onCheckedChange={(checked) =>
                                                 handleSelectAll(checked === true)
                                             }
-                                        />
+                                        /> */}
                                     </TableHead>
 
                                     <TableHead>First Name</TableHead>
@@ -356,33 +348,13 @@ const MembersPage = () => {
                     </CardContent>
                 </Card>
 
-                <div className="mt-5 flex items-center justify-between">
-                    <p className="text-sm text-muted-foreground">
-                        Showing {members.length} of {pagination.total} members
-                    </p>
+                <CustomPagination pagination={pagination}
+                    page={page}
+                    perPage={perPage}
+                    setPage={setPage}
+                    setPerPage={handlePerPageChange}
+                    loading={loading} />
 
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            disabled={page <= 1 || loading}
-                            onClick={() => setPage((prev) => prev - 1)}
-                        >
-                            Previous
-                        </Button>
-
-                        <span className="px-3 text-sm">
-                            {page} of {Math.max(1, pagination.totalPages)}
-                        </span>
-
-                        <Button
-                            variant="outline"
-                            disabled={page >= pagination.totalPages || loading}
-                            onClick={() => setPage((prev) => prev + 1)}
-                        >
-                            Next
-                        </Button>
-                    </div>
-                </div>
             </div>
 
             <Dialog

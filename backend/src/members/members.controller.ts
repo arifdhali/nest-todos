@@ -21,7 +21,8 @@ export class MembersController {
 
         return {
             message: "Members retreived successfully",
-            data: members
+            data: members,
+            pagination: members.pagination
         }
 
     }

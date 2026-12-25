@@ -1,10 +1,20 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common';
 import { map, Observable, tap } from 'rxjs';
 
+export interface PaginationMeta {
+  page: number;
+  perPage: number;
+  total: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
 // from controller response
 export interface MetaResponse<T = any> {
   message?: string;
   data?: T;
+  pagination?: PaginationMeta
 }
 
 // total sending response to the client.

@@ -30,6 +30,10 @@ import {
 
 import API from "@/lib/api/API";
 import moment from "moment";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Calendar } from "@/components/ui/calendar";
+import { useEffect, useState } from "react";
+import { ACCEPTED_FILE_TYPES } from "@/types/global";
 
 export default function AddProjectPage() {
 
@@ -37,34 +41,38 @@ export default function AddProjectPage() {
 
 
     const {
-        control,
-        handleSubmit,
-        formState,
-        setError,
-        reset
-    } = useForm<AddProjectValues>({
-        resolver: zodResolver(addProjectSchema),
-
-        defaultValues: {
-            title: "",
-            description: "",
-            budget: "",
-            startDate: moment(new Date()).format("YYYY-MM-DD"),
-            endDate: moment(new Date()).format("YYYY-MM-DD"),
-            status: false
-        }
-    });
+        control, handleSubmit, formState, setError, reset, watch } = useForm<AddProjectValues>({
+            resolver: zodResolver(addProjectSchema),
+            defaultValues: {
+                title: "",
+                description: "",
+                budget: "",
+                startDate: moment(new Date()).format("YYYY-MM-DD"),
+                endDate: moment(new Date()).format("YYYY-MM-DD"),
+                status: false,
+                attachment: null
+            }
+        });
 
     const addProjectSubmitForm = async (data: AddProjectValues) => {
         try {
+            const { attachment, ...rest } = data;
 
             const payload = {
-                ...data,
+                ...rest,
                 startDate: new Date(data.startDate).toISOString(),
                 endDate: new Date(data.endDate).toISOString()
             };
+            const formdata = new FormData();
 
-            const response = await API.post("/projects/create", payload);
+            Object.entries(payload).forEach(([key, value]) => {
+                formdata.append(key, String(value))
+            })
+            if (attachment) {
+                formdata.append("attachment", attachment)
+            }
+            console.log(formdata)
+            const response = await API.post("/projects/create", formdata);
 
             if (response.data?.success) {
                 toast.success(response.data?.message || "Project created successfully");
@@ -75,36 +83,31 @@ export default function AddProjectPage() {
         } catch (err: unknown) {
 
             if (isAxiosError(err)) {
-
                 const errors = err.response?.data?.errors;
-
                 if (errors && typeof errors === "object") {
-
                     Object.entries(errors).forEach(([key, message]) => {
-
                         setError(key as keyof AddProjectValues, {
                             type: "server",
                             message: String(message)
                         });
-
                     });
-
                 } else {
-
-                    toast.error(
-                        err.response?.data?.message ||
-                        "Failed to create project"
-                    );
-
+                    toast.error(err.response?.data?.message || "Failed to create project");
                 }
-
             } else {
-
                 toast.error("Something went wrong");
-
             }
         }
-    };
+    }
+    const [open, setOpen] = useState({
+        startDate: false,
+        endDate: false
+    })
+    const [today, setToday] = useState<Date>();
+    useEffect(() => {
+        setToday(new Date());
+    }, []);
+    const startDate = watch("startDate");
 
     return (
         <div className="p-4 md:p-8">
@@ -258,10 +261,8 @@ export default function AddProjectPage() {
                                     <Controller
                                         name="status"
                                         control={control}
-                                        render={({ field }) => (
-
+                                        render={({ field, fieldState }) => (
                                             <Field>
-
                                                 <FieldLabel htmlFor="status">
                                                     Project Status
                                                 </FieldLabel>
@@ -281,11 +282,10 @@ export default function AddProjectPage() {
                                                         checked={field.value}
                                                         onCheckedChange={field.onChange}
                                                     />
-
                                                 </div>
+                                                {fieldState.error && (<FieldError> {fieldState.error.message}</FieldError>)}
 
                                             </Field>
-
                                         )}
                                     />
 
@@ -300,28 +300,32 @@ export default function AddProjectPage() {
 
                                             <Field data-invalid={fieldState.invalid}>
 
-                                                <FieldLabel htmlFor="startDate">
-                                                    Start Date
-                                                    <span className="text-red-600">
-                                                        *
-                                                    </span>
-                                                </FieldLabel>
-
-                                                <Input
-                                                    {...field}
-                                                    id="startDate"
-                                                    type="date"
-                                                    aria-invalid={fieldState.invalid}
-                                                />
-
-                                                {fieldState.error && (
-                                                    <FieldError>
-                                                        {fieldState.error.message}
-                                                    </FieldError>
-                                                )}
-
+                                                <FieldLabel htmlFor="startDate">Start Date<span className="text-red-600">*</span></FieldLabel>
+                                                <Popover open={open.startDate} onOpenChange={(open) => setOpen((prev) => ({ ...prev, startDate: open }))}>
+                                                    <PopoverTrigger render={<Button variant="outline" id="date" className="justify-start font-normal bg-slate-50">{field.value ? moment(field.value).format("DD/MM/YYYY") : "Select date"}</Button>} />
+                                                    <PopoverContent className="w-auto overflow-hidden p-0" align="start">
+                                                        <Calendar
+                                                            {...field}
+                                                            mode="single"
+                                                            selected={field.value ? new Date(field.value) : undefined}
+                                                            captionLayout="dropdown"
+                                                            startMonth={new Date(new Date().getFullYear(), new Date().getMonth())}
+                                                            endMonth={new Date(new Date().getFullYear() + 10, 11)}
+                                                            disabled={today ? { before: today } : undefined}
+                                                            onSelect={(date) => {
+                                                                field.onChange(
+                                                                    date ? moment(date).format("YYYY-MM-DD") : null
+                                                                )
+                                                                setOpen((prev) => ({
+                                                                    ...prev,
+                                                                    startDate: false
+                                                                }))
+                                                            }}
+                                                        />
+                                                    </PopoverContent>
+                                                </Popover>
+                                                {fieldState.error && (<FieldError> {fieldState.error.message}</FieldError>)}
                                             </Field>
-
                                         )}
                                     />
 
@@ -329,31 +333,36 @@ export default function AddProjectPage() {
                                         name="endDate"
                                         control={control}
                                         render={({ field, fieldState }) => (
-
                                             <Field data-invalid={fieldState.invalid}>
-
                                                 <FieldLabel htmlFor="endDate">
                                                     End Date
                                                     <span className="text-red-600">
                                                         *
                                                     </span>
                                                 </FieldLabel>
-
-                                                <Input
-                                                    {...field}
-                                                    id="endDate"
-                                                    type="date"
-                                                    aria-invalid={fieldState.invalid}
-                                                />
-
-                                                {fieldState.error && (
-                                                    <FieldError>
-                                                        {fieldState.error.message}
-                                                    </FieldError>
-                                                )}
-
+                                                <Popover open={open.endDate} onOpenChange={(open) => setOpen((prev) => ({ ...prev, endDate: open }))}>
+                                                    <PopoverTrigger render={<Button variant="outline" id="date" className="justify-start font-normal bg-slate-50">{field.value ? moment(field.value).format("DD/MM/YYYY") : "Select date"}</Button>} />
+                                                    <PopoverContent className="w-auto overflow-hidden p-0" align="start">
+                                                        <Calendar
+                                                            {...field}
+                                                            mode="single"
+                                                            selected={field.value ? new Date(field.value) : undefined}
+                                                            captionLayout="dropdown"
+                                                            startMonth={new Date(new Date().getFullYear(), new Date().getMonth())}
+                                                            endMonth={new Date(new Date().getFullYear() + 10, 11)}
+                                                            disabled={today ? { before: startDate ? moment(startDate).startOf("day").toDate() : today } : undefined}
+                                                            onSelect={(date) => {
+                                                                field.onChange(date ? moment(date).format("YYYY-MM-DD") : null)
+                                                                setOpen((prev) => ({
+                                                                    ...prev,
+                                                                    endDate: false
+                                                                }))
+                                                            }}
+                                                        />
+                                                    </PopoverContent>
+                                                </Popover>
+                                                {fieldState.error && (<FieldError> {fieldState.error.message}</FieldError>)}
                                             </Field>
-
                                         )}
                                     />
 
@@ -365,7 +374,6 @@ export default function AddProjectPage() {
                                                 <FieldLabel htmlFor={field.name}>
                                                     Attachment
                                                 </FieldLabel>
-
                                                 <Input
                                                     id={field.name}
                                                     name={field.name}
@@ -373,10 +381,14 @@ export default function AddProjectPage() {
                                                     ref={field.ref}
                                                     onBlur={field.onBlur}
                                                     aria-invalid={fieldState.invalid}
+                                                    accept={ACCEPTED_FILE_TYPES}
                                                     onChange={(e) =>
                                                         field.onChange(e.target.files?.[0] ?? null)
                                                     }
                                                 />
+                                                <p className="text-xs text-muted-foreground">
+                                                    PDF, JPG, PNG or DOCX. Maximum size 5 MB.
+                                                </p>
 
                                                 {fieldState.invalid && (
                                                     <FieldError errors={[fieldState.error]} />

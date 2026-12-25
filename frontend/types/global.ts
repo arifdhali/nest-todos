@@ -61,4 +61,7 @@ export interface PaginationMeta {
     perPage: number;
     total: number;
     totalPages: number;
+    hasNextPage: boolean;
+    hasPreviousPage: boolean;
 }
+export const ACCEPTED_FILE_TYPES = ".pdf, .jpg, .jpeg, .png, .docx";

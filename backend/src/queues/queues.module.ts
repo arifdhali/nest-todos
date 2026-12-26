@@ -18,9 +18,12 @@ import { queueNameList } from './common.js';
                 }
             })
         }),
-        BullModule.registerQueue({
-            name: queueNameList.email
-        }),
+        BullModule.registerQueue(
+            {
+                name: queueNameList.email
+            },
+
+        ),
     ],
     exports: [BullModule]
 })

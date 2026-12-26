@@ -146,7 +146,8 @@ export class AuthService {
                     email: registered.email,
                     subject: "Welcome to TaskFlow",
                     text: ""
-                }
+                },
+                fileName: "welcome"
             }
 
             // let htmlTemplate = await this.mailTemplateServices.render('welcome', emailData);

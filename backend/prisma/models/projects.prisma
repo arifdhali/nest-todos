@@ -15,7 +15,7 @@ model Projects {
     updated_at DateTime @default(now())
 
     projectsAssigned ProjectsAssigned[]
-    todo             Todo[]
+    todo             Tasks[]
     users            Users              @relation(fields: [user_id], references: [id])
 
     @@index([title, user_id])

@@ -20,7 +20,7 @@ const LoginClient = () => {
 
     const router = useRouter();
     const searchParams = useSearchParams();
-    const [showPass, setShowPass] = useState(false);
+    const [showPass, setShowPass] = useState(true);
 
     const email = searchParams.get("email");
 
@@ -87,6 +87,7 @@ const LoginClient = () => {
                                     placeholder="you@example.com"
                                     autoComplete="email"
                                     required
+                                    className=" bg-slate-50"
                                 />
                                 <FieldError errors={fieldState.error ? [fieldState.error] : []} />
                             </Field>
@@ -97,17 +98,17 @@ const LoginClient = () => {
                         control={control}
                         render={({ field, fieldState }) => (
                             <Field>
-
                                 <FieldLabel htmlFor="password">Password</FieldLabel>
                                 <div className="relative">
                                     <Input
                                         {...field}
                                         id="password"
+                                        aria-invalid={fieldState.invalid}
                                         type={showPass ? "text" : "password"}
                                         placeholder="Enter your password"
                                         autoComplete="current-password"
                                         required
-                                        className="pr-11"
+                                        className="  pr-11"
                                     />
 
                                     <button onClick={() => setShowPass(!showPass)} type="button" className="cursor-pointer absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">

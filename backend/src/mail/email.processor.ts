@@ -18,14 +18,17 @@ export class EmailProcessor extends WorkerHost {
     }
     async process(job: Job, token?: string): Promise<void> {
         console.log('Job received:', job.name);
-        console.log('Job data:', job.data);
+        // console.log('Job data:', job.data);
+
+        const { forHtml, mail, fileName } = job.data;
+        let htmlTemplate = await this.mailTemplateServices.render(fileName, forHtml);
 
         switch (job.name) {
             case EMAIL_JOB.WELCOME_WITH_PASS:
-                const { forHtml, mail } = job.data;
-                let htmlTemplate = await this.mailTemplateServices.render('welcome', forHtml);
-                let emailSent = this.mailService.sendMail({ to: mail.email, subject: mail.subject, text: mail.text, html: htmlTemplate });
+            case EMAIL_JOB.ASSIGNED_TASK:
+                await this.mailService.sendMail({ to: mail.email, subject: mail.subject, text: mail.text, html: htmlTemplate });
                 break;
+
 
             default:
                 throw new Error(`Unknown job ${job.name}, please recheck.`)

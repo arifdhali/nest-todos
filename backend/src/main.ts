@@ -1,6 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { BadRequestException, ValidationPipe } from '@nestjs/common';
+import { BadRequestException, Logger, ValidationPipe } from '@nestjs/common';
 import { ResponseInterceptor } from './common/interceptor/response.interceptor.js';
 import { GlobalFiltersFilter } from './common/filters/global-filters.filter.js';
 import cookieParser from 'cookie-parser';
@@ -9,7 +9,7 @@ import { join } from 'path';
 let port = process.env.SERVER_PORT;
 const SERVER_HOST = process.env.SERVER_HOST
 async function bootstrap() {
-
+  const logger = new Logger("Main File")
   try {
     const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
@@ -51,7 +51,7 @@ async function bootstrap() {
       prefix: "/media/"
     });
     await app.listen(port ?? 3000, SERVER_HOST as string);
-    console.log(`Application listening in port: http://${SERVER_HOST}:${port}`);
+    logger.log(`Application listening in port: http://${SERVER_HOST}:${port}`)
   } catch (error) {
     console.log('Applications bootstrap error', error)
     process.exit(1)

@@ -5,7 +5,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module.js';
 import { PrismaModule } from './prismaConfig/prisma.module.js';
 import { ScheduleModule } from "@nestjs/schedule"
-import { TodosModule } from './todos/todos.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 import { UsersModule } from './users/users.module.js';
 import { PlanModule } from './plan/plan.module.js';
 import { RazorpayModule } from './razorpay/razorpay.module.js';
@@ -22,7 +22,7 @@ import { MembersModule } from './members/members.module.js';
     ScheduleModule.forRoot({ cronJobs: true }),
     AuthModule,
     PrismaModule,
-    TodosModule,
+    TasksModule,
     UsersModule,
     PlanModule,
     RazorpayModule,

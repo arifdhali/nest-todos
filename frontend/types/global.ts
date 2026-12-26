@@ -1,4 +1,4 @@
-export interface Todo {
+export interface Tasks {
     id: number;
     subject: string;
     description: string;
@@ -15,9 +15,9 @@ type sharedUser = {
 }
 
 
-export interface AllTodos extends Todo {
+export interface AllTasks extends Tasks {
     created_by: string;
-    shared_users: sharedUser[]
+    project_title: string;
 }
 
 
@@ -27,7 +27,7 @@ export type TodoFilters = {
     perPage: number;
     page: number;
 };
-export interface EditTodos extends Todo {
+export interface EditTodos extends Tasks {
     id: number;
     subject: string;
     description: string;

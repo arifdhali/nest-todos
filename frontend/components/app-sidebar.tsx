@@ -105,11 +105,11 @@ export function AppSidebar({ role }: { role: string }) {
             children: [
                 {
                     title: "All Tasks",
-                    href: "/todos",
+                    href: "/tasks",
                 },
                 {
                     title: "Add Task",
-                    href: "/todos/new",
+                    href: "/tasks/new",
                 },
             ],
         },

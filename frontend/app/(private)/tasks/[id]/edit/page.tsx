@@ -72,7 +72,7 @@ export default function EditTodoPage() {
             try {
                 setLoading(true);
 
-                const response = await API.get(`/todos/${id}/edit`);
+                const response = await API.get(`/tasks/${id}`);
 
                 if (response.data.success) {
                     const data = response.data.data;
@@ -83,8 +83,7 @@ export default function EditTodoPage() {
                         priority: data.priority,
                         shared_with: data.shared_with.map((user) => ({
                             id: user.id,
-                            read: user.read,
-                            write: user.write,
+                            name: user.name
                         })),
                     });
 
@@ -340,7 +339,7 @@ export default function EditTodoPage() {
                                 </div>
                                 <div className="flex justify-end gap-3 pt-6">
                                     <Button variant="outline" >
-                                        <Link href="/dashboard/todos">
+                                        <Link href="/dashboard/tasks">
                                             Cancel
                                         </Link>
                                     </Button>

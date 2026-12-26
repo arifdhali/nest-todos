@@ -23,7 +23,8 @@ export class UsersService {
           id: true,
           first_name: true,
           last_name: true,
-          email: true
+          email: true,
+          role: true,
         }
       })
 
@@ -61,116 +62,116 @@ export class UsersService {
     return user;
   }
 
-  async userData(user: userType) {
-    await this.findByID(user.sub);
+  // async userData(user: userType) {
+  //   await this.findByID(user.sub);
 
-    let sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
-
-
-
-    let todos = await this.prismaService.users.findMany({
-      where: {
-        status: true,
-        id: user.sub
-      },
-      select: {
-        id: true,
-        first_name: true,
-        last_name: true,
-        todo: {
-          where: {
-            created_at: {
-              gt: sevenDaysAgo
-            }
-          },
-          orderBy: {
-            created_at: "desc"
-          },
-          omit: {
-            user_id: true,
-            status: true,
-            updated_at: true
-          },
-          take: 5,
-        },
-        sentTodoShares: {
-          select: {
-            todo_id: true,
-            todo: {
-              select: {
-                subject: true
-              }
-            },
-            can_read: true,
-            can_write: true,
-            receiver: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true
-              }
-            },
-          },
-          take: 5
-        },
-        receiveTodoShares: {
-          select: {
-            todo_id: true,
-            todo: {
-              select: {
-                subject: true
-              }
-            },
-            can_read: true,
-            can_write: true,
-            sender: {
-              select: {
-                id: true,
-                first_name: true,
-                last_name: true
-              }
-            },
-          },
-          take: 5
-        },
-        history: {
-          select: {
-            updated_at: true,
-            actions: true,
-            todo: {
-              select: {
-                id: true,
-                subject: true
-              }
-            }
-          }
-        }
-      },
-    })
+  //   let sevenDaysAgo = new Date();
+  //   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
 
 
-    let result = todos.map(({ history: shareHistory, receiveTodoShares, sentTodoShares, ...rest }) => ({
-      ...rest,
-      history: shareHistory.map((his) => {
-        return {
-          ...his.todo,
-          actions: his.actions,
-          updated_at: his.updated_at,
-        }
-      }),
-      reciveTodo: receiveTodoShares.map(({ todo, ...rest }) => ({
-        ...todo,
-        ...rest
-      })),
-      sendTodo: sentTodoShares.map(({ todo, ...rest }) => ({
-        ...todo,
-        ...rest
-      })),
-    }))[0]
-    return result;
 
-  }
+  //   let todos = await this.prismaService.users.findMany({
+  //     where: {
+  //       status: true,
+  //       id: user.sub
+  //     },
+  //     select: {
+  //       id: true,
+  //       first_name: true,
+  //       last_name: true,
+  //       todo: {
+  //         where: {
+  //           created_at: {
+  //             gt: sevenDaysAgo
+  //           }
+  //         },
+  //         orderBy: {
+  //           created_at: "desc"
+  //         },
+  //         omit: {
+  //           user_id: true,
+  //           status: true,
+  //           updated_at: true
+  //         },
+  //         take: 5,
+  //       },
+  //       sentTodoShares: {
+  //         select: {
+  //           todo_id: true,
+  //           todo: {
+  //             select: {
+  //               subject: true
+  //             }
+  //           },
+  //           can_read: true,
+  //           can_write: true,
+  //           receiver: {
+  //             select: {
+  //               id: true,
+  //               first_name: true,
+  //               last_name: true
+  //             }
+  //           },
+  //         },
+  //         take: 5
+  //       },
+  //       receiveTodoShares: {
+  //         select: {
+  //           todo_id: true,
+  //           todo: {
+  //             select: {
+  //               subject: true
+  //             }
+  //           },
+  //           can_read: true,
+  //           can_write: true,
+  //           sender: {
+  //             select: {
+  //               id: true,
+  //               first_name: true,
+  //               last_name: true
+  //             }
+  //           },
+  //         },
+  //         take: 5
+  //       },
+  //       history: {
+  //         select: {
+  //           updated_at: true,
+  //           actions: true,
+  //           todo: {
+  //             select: {
+  //               id: true,
+  //               subject: true
+  //             }
+  //           }
+  //         }
+  //       }
+  //     },
+  //   })
+
+
+  //   let result = todos.map(({ history: shareHistory, receiveTodoShares, sentTodoShares, ...rest }) => ({
+  //     ...rest,
+  //     history: shareHistory.map((his) => {
+  //       return {
+  //         ...his.todo,
+  //         actions: his.actions,
+  //         updated_at: his.updated_at,
+  //       }
+  //     }),
+  //     reciveTodo: receiveTodoShares.map(({ todo, ...rest }) => ({
+  //       ...todo,
+  //       ...rest
+  //     })),
+  //     sendTodo: sentTodoShares.map(({ todo, ...rest }) => ({
+  //       ...todo,
+  //       ...rest
+  //     })),
+  //   }))[0]
+  //   return result;
+
+  // }
 
 
 

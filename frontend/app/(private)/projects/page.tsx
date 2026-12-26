@@ -139,7 +139,7 @@ const Page = () => {
             console.log(response.data)
 
         } catch (err) {
-
+            toast.error(err.response.data.message)
             console.log(err)
         }
 

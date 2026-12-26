@@ -1,0 +1,30 @@
+model Tasks {
+  id           String         @id @default(uuid())
+  creator_id   Int
+  project_id   String
+  subject      String
+  description  Json?
+  completed    completedState @default(incompleted)
+  status       Boolean        @default(true)
+  created_at   DateTime       @default(now())
+  updated_at   DateTime       @default(now())
+  completed_at DateTime?
+  priority     Int
+
+  taskShared      TaskShared[]
+  history         SharedTodosHistory[]
+  user            Users                @relation(fields: [creator_id], references: [id])
+  projects        Projects             @relation(fields: [project_id], references: [id])
+  taskAttachments TaskAttachments[]
+
+  @@index([creator_id, created_at])
+  @@index([creator_id, completed])
+  @@map("tasks")
+}
+
+enum completedState {
+  inreview
+  completed
+  progress
+  incompleted
+}

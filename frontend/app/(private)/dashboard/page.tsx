@@ -145,7 +145,7 @@ export default function DashboardPage() {
                         </div>
 
                         <Button variant="outline" >
-                            <Link href="/dashboard/todos">
+                            <Link href="/tasks">
                                 View all
                             </Link>
                         </Button>

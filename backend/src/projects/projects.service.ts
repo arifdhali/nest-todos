@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
 import { FILE_EXTENSIONS, userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
@@ -305,15 +305,37 @@ export class ProjectsService {
         const isProjectsHas = await this.prismaService.projects.findMany({
             where: {
                 id: projectID,
-                project_status: ProjectStatus.ASSIGNED,
-                todo: {
-                    some: {}
-                },
+                OR: [
+                    {
+                        todo: {
+                            some: {}
+                        },
+                    }
+
+                ]
 
             },
         });
 
-        console.log(isProjectsHas)
+
+        if (isProjectsHas && !confirmDelete) {
+
+            throw new ConflictException("It has already assigned tasks")
+        }
+
+        // try {
+        //     await this.prismaService.$transaction(async (ts) => {
+        //         await ts.projects.delete({
+        //             where: {
+        //                 id: projectID,
+        //                 user_id: user.sub,
+        //             }
+        //         })
+        //     })
+        // } catch (err) {
+
+        // }
+
     }
 
 

@@ -7,6 +7,7 @@ export type userType = {
     sid: string,
     username: string,
     email: string,
+    role: string;
 }
 
 export type sendMailBodyType = {

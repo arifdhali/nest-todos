@@ -134,7 +134,7 @@ export default function AddTodoPage() {
                 formdata.append("attachment", file);
             });
 
-            const response = await API.post(`todos/create`, formdata, {
+            const response = await API.post(`/tasks/create`, formdata, {
                 onUploadProgress(progressEvent) {
                     console.log(progressEvent)
                 },
@@ -142,12 +142,12 @@ export default function AddTodoPage() {
 
             if (response.data?.success) {
                 toast.success(response.data?.message);
-                // reset({
-                //     description: {
-                //         type: "doc",
-                //         content: []
-                //     },
-                // });
+                reset({
+                    description: {
+                        type: "doc",
+                        content: []
+                    },
+                });
             }
         } catch (err: unknown) {
             if (isAxiosError(err)) {
@@ -161,12 +161,9 @@ export default function AddTodoPage() {
                     })
                 } else {
                     toast.error(err?.response?.data.message);
-
                 }
             } else {
-
                 toast.error("Something went wrong");
-
             }
         }
     }
@@ -189,7 +186,7 @@ export default function AddTodoPage() {
             </div>
 
             {/* Form */}
-            <Card className="  border shadow-sm">
+            <Card className="">
                 <CardContent className="p-6 sm:p-8">
                     <form onSubmit={handleSubmit(AddTodoSubmitForm, onInvalid)} className="space-y-6">
 

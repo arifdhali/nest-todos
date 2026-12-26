@@ -1,0 +1,15 @@
+model TaskShared {
+  id         String   @id @default(uuid())
+  task_id    String
+  members_id Int
+  can_read   Boolean  @default(true)
+  can_write  Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now())
+
+  receiver Users @relation(fields: [members_id], references: [id])
+  todo     Tasks @relation(fields: [task_id], references: [id], onDelete: Cascade)
+
+  @@index([task_id])
+  @@map("task_shared")
+}

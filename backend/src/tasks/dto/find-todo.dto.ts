@@ -5,6 +5,7 @@ export enum CompletedState {
     completed = 'completed',
     progress = 'progress',
     incompleted = 'incompleted',
+    inreview = 'inreview',
 }
 
 

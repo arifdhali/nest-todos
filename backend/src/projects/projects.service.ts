@@ -247,6 +247,24 @@ export class ProjectsService {
         }
         const { project_status, ...rest } = data;
 
+        if (project_status == "COMPLETED") {
+            const unfinishedTask = await this.prismaService.tasks.findMany({
+                where: {
+                    project_id: projectID,
+                    status: true,
+                    completed: {
+                        not: "completed"
+                    }
+                }
+            })
+
+            if (unfinishedTask.length > 0) {
+                throw new BadRequestException("Complete all active tasks before marking this project as completed.")
+
+            }
+        }
+
+
         const startDate = data.startDate ?? existingProject.startDate;
         const endDate = data.endDate ?? existingProject.endDate;
 

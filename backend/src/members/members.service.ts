@@ -91,13 +91,9 @@ export class MembersService {
                     OR: [
                         {
                             first_name: {
-                                contains: search
+                                startsWith: search
                             }
-                        }, {
-                            last_name: {
-                                contains: search
-                            }
-                        }
+                        },
                     ]
                 })
             },

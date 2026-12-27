@@ -50,6 +50,7 @@ import {
 import { ACCEPTED_FILE_TYPES, ProjectInit } from "@/types/global";
 import { file } from "zod";
 import { JSONContent } from "@tiptap/core";
+import useDebounce from "@/components/debounced-search";
 export default function AddTodoPage() {
 
     const newURL = useSearchParams();
@@ -58,7 +59,7 @@ export default function AddTodoPage() {
     const [open, setOpen] = useState(false);
     const [users, setUser] = useState([]);
     const [projects, setProjects] = useState<Pick<ProjectInit, "id" | "title">[]>([]);
-    const [search, setSearch] = useState("arif")
+    const [search, setSearch] = useState("")
     const [loading, setLoading] = useState(false);
 
     const { control, handleSubmit, formState, setError, clearErrors, reset, setValue, getValues } = useForm<AddTodoValues>({
@@ -76,6 +77,7 @@ export default function AddTodoPage() {
         }
     });
 
+    const debouncedSearch = useDebounce(search, 400)
 
     useEffect(() => {
 
@@ -86,7 +88,7 @@ export default function AddTodoPage() {
                 const [userResponse, projectResponse] = await Promise.all([
                     API.get(`/members/share`, {
                         params: {
-                            search
+                            search: debouncedSearch
                         }
                     }),
                     API.get(`/projects`, {
@@ -109,7 +111,7 @@ export default function AddTodoPage() {
             }
         }
         fetchInitData()
-    }, [])
+    }, [debouncedSearch])
 
     useEffect(() => {
         if (projectID) {
@@ -394,7 +396,7 @@ export default function AddTodoPage() {
                                                                 align="start"
                                                             >
                                                                 <Command>
-                                                                    <CommandInput placeholder="Search users..." />
+                                                                    <CommandInput placeholder="Search users..." value={search} onValueChange={setSearch} />
 
                                                                     <div className="py-2">
                                                                         {loading ? (<Spinner className="text-violet-500 mx-auto" />) : (

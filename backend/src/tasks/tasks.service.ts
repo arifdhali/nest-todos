@@ -306,9 +306,9 @@ export class TasksService {
       this.prismaService.tasks.findMany({
         where: {
           status: true,
-          // ...(status && status !== "all" && {
-          //   completed: status,
-          // }),
+          ...(status && status !== "all" && {
+            completed: status,
+          }),
           ...(search && {
             OR: [
               {
@@ -699,5 +699,56 @@ export class TasksService {
       updatedTasks,
       msg: "Task updated successfully"
     }
+  }
+
+  async submitTasks(user: userType, taskIds: { ids: string[] }, needToUpdate?: UpdateTodoDto) {
+
+    const userInfo = await this.userService.findByID(user.sub);
+
+    const isMember = user.role != "pm";
+
+    const task = await this.prismaService.tasks.findMany({
+      where: {
+        id: {
+          in: taskIds.ids
+        }
+      }
+    });
+
+    if (!task) {
+      throw new NotFoundException("Task is not found")
+    }
+
+
+    await this.prismaService.tasks.updateMany({
+      where: {
+        id: {
+          in: taskIds.ids
+        }
+      },
+      data: {
+        ...(isMember ? {
+          completed: "inreview"
+        } : {
+          completed: needToUpdate?.completed,
+          completed_at: needToUpdate?.completed_at
+        })
+      },
+
+    })
+
+    const updatedTodos = await this.prismaService.tasks.findMany({
+      where: {
+        id: {
+          in: taskIds.ids
+        }
+      }
+    })
+
+    return {
+      msg: isMember ? "Task is submitted for review" : "Task is completed successfully",
+      updatedTodos
+    };
+
   }
 }

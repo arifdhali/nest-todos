@@ -72,23 +72,23 @@ export class TasksController {
   }
 
 
-  // @Post("make-complete")
-  // async UpdateStatus(@CurrentUser() user: userType, @Body() body: { ids: string[], completed_at?: string }): Promise<MetaResponse> {
+  @Post("submit")
+  async taskSubmitController(@CurrentUser() user: userType, @Body() body: { ids: string[], completed_at?: string }): Promise<MetaResponse> {
 
 
 
-  //   const needToUpdate: UpdateTodoDto = {
-  //     completed: CompletedState.completed,
-  //     completed_at: new Date().toISOString()
-  //   };
+    const needToUpdate: UpdateTodoDto = {
+      completed: CompletedState.completed,
+      completed_at: new Date().toISOString()
+    };
 
-  //   let update = await this.TasksService.update(body, user, needToUpdate);
-  //   return {
-  //     message: update.msg,
-  //     data: update
-  //   }
+    let update = await this.TasksService.submitTasks(user, body, needToUpdate);
+    return {
+      message: update.msg,
+      data: update.updatedTodos
+    }
 
-  // }
+  }
 
 
   // @Post("make-incomplete")
@@ -143,6 +143,8 @@ export class TasksController {
       data: task.updatedTasks
     }
   }
+
+
 
 
 }

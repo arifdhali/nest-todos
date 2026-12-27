@@ -533,6 +533,14 @@ export class TasksService {
       },
       select: {
         id: true,
+        taskShared: {
+          where: {
+            task_id: tasksID
+          },
+          select: {
+            id: true
+          }
+        },
         taskAttachments: {
           where: {
             status: true
@@ -570,7 +578,7 @@ export class TasksService {
 
     const attachments = uploadResults.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
 
-    console.log('-- HELLO', attachments)
+
 
     let updatedTasks;
 
@@ -591,6 +599,18 @@ export class TasksService {
           },
           data: taskData
         });
+
+        if (shared_with && shared_with?.length > 0) {
+          await ts.taskShared.update({
+            where: {
+              id: tasks.taskShared[0].id
+            },
+            data: {
+              members_id: shared_with[0].id
+            }
+          })
+
+        }
 
         if (attachmentsToRemove.length > 0) {
           await ts.taskAttachments.deleteMany({

@@ -76,7 +76,7 @@ const CustomPagination = ({ pagination, page, perPage, setPage, setPerPage, load
     };
 
     return (
-        <div className="flex flex-wrap items-center justify-between gap-4 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-4 py-3 px-15">
             <Field orientation="horizontal" className="w-fit">
                 <FieldLabel htmlFor="select-rows-per-page">
                     Rows per page

@@ -1,13 +1,18 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 import { userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from '../auth/type/type.js';
+import bcrypt from "bcrypt"
+import { ConfigService } from '@nestjs/config';
+import { userInfo } from 'os';
+import { Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prismaService: PrismaService) { }
+  constructor(private readonly prismaService: PrismaService, private readonly configService: ConfigService,
+  ) { }
 
 
 
@@ -174,6 +179,54 @@ export class UsersService {
   // }
 
 
+  async update(user: userType, dto: UpdateUserDto) {
+    await this.findByID(user.sub);
+
+    const { first_name, last_name, email, password } = dto;
+
+    if (
+      first_name === undefined &&
+      last_name === undefined &&
+      email === undefined &&
+      password === undefined
+    ) {
+      throw new BadRequestException("No settings changes were provided.");
+    }
+
+    const hashedPassword = password === undefined ? undefined : await bcrypt.hash(password, Number(this.configService.getOrThrow("PASSWORD_SALT")),);
+
+    try {
+      return await this.prismaService.users.update({
+        where: { id: user.sub },
+        data: {
+          ...(first_name !== undefined && { first_name }),
+          ...(last_name !== undefined && { last_name }),
+          ...(email !== undefined && { email }),
+          ...(hashedPassword !== undefined && { password: hashedPassword }),
+        },
+        select: {
+          id: true,
+          first_name: true,
+          last_name: true,
+          email: true,
+        },
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002" &&
+        email !== undefined
+      ) {
+        throw new ConflictException({
+          errors: {
+            email: "This email is already in use.",
+          },
+        });
+      }
+
+      throw error;
+    }
+  }
 
   async createUserName(data: Username): Promise<string> {
     const NAME_MAX_LENGTH = 10;

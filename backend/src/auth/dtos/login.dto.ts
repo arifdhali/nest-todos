@@ -10,7 +10,7 @@ export class LoginDto {
     @IsNotEmpty()
     @IsString()
     @MinLength(passwordMinLength, {
-        message: `Password must be at-least ${passwordMinLength}.`
+        message: `Password must be at least ${passwordMinLength} characters long.`,
     })
     password: string;
 

@@ -45,15 +45,7 @@ import moment from "moment";
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import {
-    Pagination,
-    PaginationContent,
-    PaginationEllipsis,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious,
-} from "@/components/ui/pagination"
+
 import CustomPagination from "@/components/custom-pagination";
 import useDebounce from "@/components/debounced-search";
 

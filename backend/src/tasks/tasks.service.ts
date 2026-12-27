@@ -63,7 +63,8 @@ export class TasksService {
         },
         select: {
           id: true,
-          title: true
+          title: true,
+          project_status: true,
         }
       })
     ])
@@ -149,6 +150,20 @@ export class TasksService {
             priority: createTodoDto.priority,
           }
         })
+
+        const projectStatus = project.status == "fulfilled" ? project.value?.project_status : null
+        // updte the project status
+        if (projectStatus == "PENDING") {
+          await tx.projects.updateMany({
+            where: {
+              id: tasks.project_id,
+              project_status: "PENDING"
+            },
+            data: {
+              project_status: "ASSIGNED"
+            }
+          })
+        }
 
         if (uniqueSharedUsers.size > 0) {
           await tx.taskShared.createMany({
@@ -280,7 +295,7 @@ export class TasksService {
   }
   async findAll(user: userType, query: FindTodoQueryDto) {
 
-    const { status, page, perPage } = query;
+    const { status, page, perPage, search } = query;
 
     const { skip, take } = getPagination(page, perPage)
 
@@ -291,10 +306,25 @@ export class TasksService {
       this.prismaService.tasks.findMany({
         where: {
           status: true,
-          ...(status && status !== "all" && {
-            completed: status,
-          }),
-          ...(isMember ? {
+          // ...(status && status !== "all" && {
+          //   completed: status,
+          // }),
+          ...(search && {
+            OR: [
+              {
+                subject: {
+                  startsWith: search
+                }
+              },
+              {
+                projects: {
+                  title: {
+                    startsWith: search
+                  }
+                }
+              }
+            ]
+          }), ...(isMember ? {
             taskShared: {
               some: {
                 members_id: user.sub,

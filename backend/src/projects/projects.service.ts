@@ -145,7 +145,13 @@ export class ProjectsService {
             where: {
                 user_id: user.sub,
                 project_status: "ASSIGNED",
-
+                OR: [
+                    {
+                        tasks: {
+                            some: {}
+                        }
+                    }
+                ]
             },
             select: {
                 id: true,
@@ -307,7 +313,7 @@ export class ProjectsService {
                 id: projectID,
                 OR: [
                     {
-                        todo: {
+                        tasks: {
                             some: {}
                         },
                     }
@@ -337,10 +343,4 @@ export class ProjectsService {
         // }
 
     }
-
-
-    async assignedMembersToProject() { }
-    async unAssignedMembersFromProject() { }
-
-
 }

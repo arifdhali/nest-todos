@@ -15,10 +15,10 @@ model Projects {
     updated_at DateTime @default(now())
 
     projectsAssigned ProjectsAssigned[]
-    todo             Tasks[]
+    tasks            Tasks[]
     users            Users              @relation(fields: [user_id], references: [id])
 
-    @@index([title, user_id])
+    @@index([user_id, project_status])
     @@index([startDate, endDate])
     @@map("projects")
 }

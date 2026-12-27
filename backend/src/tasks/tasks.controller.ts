@@ -7,10 +7,13 @@ import { AuthGuard } from '../auth/guard/auth.guard.js';
 import { MetaResponse } from '../common/interceptor/response.interceptor.js';
 import { CompletedState, FindTodoQueryDto } from './dto/find-todo.dto.js';
 import type { userType } from '../common/constant/constant.js';
-import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
+import { FileFieldsInterceptor, FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 
-
+type TaskUploadFiles = {
+  attachment?: Express.Multer.File[];
+  editor_images?: Express.Multer.File[];
+};
 
 @UseGuards(AuthGuard)
 @Controller('tasks')
@@ -31,15 +34,21 @@ export class TasksController {
 
 
   @Post("create")
-  @UseInterceptors(FilesInterceptor("attachment", 5, {
-    storage: memoryStorage(),
-    limits: {
-      fileSize: 5 * 1024 * 1024
+  @UseInterceptors(FileFieldsInterceptor(
+    [
+      { name: "attachment", maxCount: 5 },
+      { name: "editor_images", maxCount: 10 }
+    ],
+    {
+      storage: memoryStorage(),
+      limits: {
+        fileSize: 5 * 1024 * 1024
+      }
     }
-  }))
-  async create(@CurrentUser() user: userType, @Body() createTodo: CreateTodoDto, @UploadedFiles() files: Express.Multer.File[]): Promise<MetaResponse> {
+  ))
+  async create(@CurrentUser() user: userType, @Body() createTodo: CreateTodoDto, @UploadedFiles() files?: TaskUploadFiles): Promise<MetaResponse> {
 
-    let inserted = await this.TasksService.create(user, createTodo, files)
+    let inserted = await this.TasksService.create(user, createTodo, files?.attachment, files?.editor_images)
 
     return {
       message: inserted.msg,
@@ -112,15 +121,28 @@ export class TasksController {
 
 
 
-  // @Patch(":id/edit")
-  // async update(@Param() params: { id: string }, @CurrentUser() user: userType, @Body() body: UpdateTodoDto): Promise<MetaResponse> {
+  @Patch(":id/edit")
+  @UseInterceptors(FileFieldsInterceptor(
+    [
+      { name: "attachment", maxCount: 5 },
+    ],
+    {
+      storage: memoryStorage(),
+      limits: {
+        fileSize: 5 * 1024 * 1024
+      }
+    }
+  ))
+  async update(@Param() params: { id: string }, @CurrentUser() user: userType, @Body() body: UpdateTodoDto,
+    @UploadedFiles() files?: TaskUploadFiles): Promise<MetaResponse> {
 
-  //   await this.TasksService.update(params, user, body)
+    const task = await this.TasksService.update(params, user, body, files?.attachment)
 
-  //   return {
-  //     message: "Todo updated successfully",
-  //   }
-  // }
+    return {
+      message: task.msg,
+      data: task.updatedTasks
+    }
+  }
 
 
 }

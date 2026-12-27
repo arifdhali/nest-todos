@@ -51,4 +51,8 @@ export class CreateTodoDto {
     @Min(1)
     @Max(999)
     priority: number;
+
+    @IsOptional()
+    @IsString()
+    editor_image_urls?: string;
 }

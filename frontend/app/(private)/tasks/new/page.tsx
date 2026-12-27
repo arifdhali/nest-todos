@@ -49,6 +49,7 @@ import {
 } from "@/components/ui/select";
 import { ACCEPTED_FILE_TYPES, ProjectInit } from "@/types/global";
 import { file } from "zod";
+import { JSONContent } from "@tiptap/core";
 export default function AddTodoPage() {
 
     const newURL = useSearchParams();
@@ -75,7 +76,6 @@ export default function AddTodoPage() {
         }
     });
 
-    console.log(getValues("shared_with"));
 
     useEffect(() => {
 
@@ -120,6 +120,17 @@ export default function AddTodoPage() {
         }
     }, [projectID, setValue]);
 
+    function collectEditorImageUrls(node: JSONContent, urls = new Set<string>(),): Set<string> {
+
+        const src = node.attrs?.src;
+        if (node.type === "image" && typeof src === "string" && src.startsWith("blob:")) {
+            urls.add(src);
+        }
+        for (const child of node.content ?? []) {
+            collectEditorImageUrls(child, urls);
+        }
+        return urls;
+    }
     const AddTodoSubmitForm = async (data: AddTodoValues) => {
 
         try {
@@ -133,6 +144,28 @@ export default function AddTodoPage() {
             attachment.forEach((file) => {
                 formdata.append("attachment", file);
             });
+
+            const editorImageUrls = rest.description ? [...collectEditorImageUrls(rest.description)] : []
+            const extensionByMime: Record<string, string> = {
+                "image/png": "png",
+                "image/jpeg": "jpg",
+                "image/webp": "webp",
+            };
+
+            for (const [index, previewUrl] of editorImageUrls.entries()) {
+                const preview = await fetch(previewUrl);
+
+                const image = await preview.blob();
+                const extension = extensionByMime[image.type]
+                if (!extension) {
+                    throw new Error(`Unsupported editor image type: ${image.type || "unknown"}`);
+                }
+                formdata.append("editor_images", image, `editor-attachments-${index}.${extension}`)
+            }
+
+            if (editorImageUrls.length) {
+                formdata.append("editor_image_urls", JSON.stringify(editorImageUrls));
+            }
 
             const response = await API.post(`/tasks/create`, formdata, {
                 onUploadProgress(progressEvent) {

@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import { EMAIL_JOB } from '../mail/mail.constants.js';
 import { UsersService } from '../users/users.service.js';
 import { getPagination, getPaginationMeta } from '../common/utils/pagination.util.js';
+import { replaceEditorImageUrls } from '../common/utils/replaceEditorImageUrls.js';
 
 @Injectable()
 export class TasksService {
@@ -23,8 +24,27 @@ export class TasksService {
     private readonly userService: UsersService
   ) { }
 
-  async create(user: userType, createTodoDto: CreateTodoDto, files?: Express.Multer.File[]) {
+  async create(user: userType, createTodoDto: CreateTodoDto, files?: Express.Multer.File[], editorImages?: Express.Multer.File[]) {
 
+
+    // const { description } = createTodoDto;
+
+    // const editorDocument = typeof description === "string" ? JSON.parse(description) : description;
+    // const updatedDescription = await replaceEditorImageUrls(
+    //   editorDocument,
+    //   createTodoDto.editor_image_urls,
+    //   editorImages ?? [],
+    //   async (file) => {
+    //     const saved = await saveAttachment(
+    //       file,
+    //       this.folderName,
+    //       FILE_EXTENSIONS,
+    //     );
+
+    //     return saved;
+    //   },
+    // );
+    // console.log(updatedDescription)
 
     const [isUser, project] = await Promise.allSettled([
       this.prismaService.users.findFirst({
@@ -323,6 +343,7 @@ export class TasksService {
             priority: "asc"
           },
 
+
         ]
       }),
       this.prismaService.tasks.count({
@@ -383,6 +404,11 @@ export class TasksService {
         subject: true,
         description: true,
         priority: true,
+        projects: {
+          select: {
+            title: true
+          }
+        },
         taskShared: {
           where: {
             task_id: task_id
@@ -402,6 +428,7 @@ export class TasksService {
             task_id: task_id
           },
           select: {
+            id: true,
             title: true,
             url: true
           }
@@ -420,11 +447,13 @@ export class TasksService {
       subject: tasks.subject,
       description: tasks.description,
       priority: tasks.priority,
+      project_title: tasks.projects.title,
       shared_with: tasks.taskShared.map((share) => ({
         id: share.receiver.id,
         name: [share.receiver.first_name, share.receiver.last_name].filter(Boolean).join(" "),
       })),
       task_attachments: tasks.taskAttachments.map((attachement) => ({
+        id: attachement.id,
         title: attachement.title,
         url: `/media/${attachement.url}`
       }))
@@ -482,93 +511,143 @@ export class TasksService {
 
   }
 
-  // protected async getUser(user: Pick<userType, "sub">) {
-  //   let isUser = await this.prismaService.users.findFirst({
-  //     where: {
-  //       id: user.sub,
-  //       status: true
-  //     }
-  //   })
+  async update(params: any, user: userType, updateTodoData: UpdateTodoDto, files?: Express.Multer.File[]) {
 
-  //   if (!isUser) {
-  //     throw new BadRequestException("User id not found!")
-  //   }
+    await this.userService.findByID(user.sub);
 
-  //   return isUser;
-  // }
+    if (!params.id) {
+      throw new BadRequestException("Task ID is required");
+    }
 
+    const { id: tasksID } = params;
 
+    const { removed_attachments = [], shared_with, ...taskData } = updateTodoData;
 
-  // async update(params: any, user: userType, updateTodoData: UpdateTodoDto) {
+    const newFiles = files ?? [];
 
-  //   await this.getUser(user)
+    const tasks = await this.prismaService.tasks.findUnique({
+      where: {
+        id: tasksID,
+        creator_id: user.sub,
+        status: true
+      },
+      select: {
+        id: true,
+        taskAttachments: {
+          where: {
+            status: true
+          },
+          select: {
+            id: true,
+            url: true
+          }
+        }
+      }
+    });
 
-  //   if (!params || params?.ids.length == 0) {
-  //     throw new BadRequestException("At least one ID is required");
-  //   }
+    if (!tasks) {
+      throw new NotFoundException("Task not found");
+    }
 
-  //   const { ids: todoIDs } = params;
+    const attachmentsToRemove = tasks.taskAttachments.filter((attachment) => removed_attachments.includes(attachment.id))
 
-  //   let todos = await this.prismaService.todo.findMany({
-  //     where: {
-  //       id: {
-  //         in: todoIDs
-  //       },
-  //       // user_id: user.sub,
-  //       status: true,
-  //       completed: {
-  //         not: updateTodoData.completed
-  //       }
-  //     }
-  //   })
+    if (attachmentsToRemove.length !== removed_attachments.length) {
+      throw new BadRequestException("One or more attachment IDs are invalid");
+    }
+    const remainingAttachments = tasks.taskAttachments.length - attachmentsToRemove.length;
 
+    const totalAttachments = remainingAttachments + newFiles.length;
 
-  //   if (!todos) {
-  //     throw new BadRequestException("Todo not found")
-  //   }
-
-  //   let isAllTodoYours = todos.every((todo) => todo.user_id == user.sub);
-  //   if (!isAllTodoYours) {
-  //     throw new ForbiddenException("You can perform this action only on todos created by you.")
-  //   }
-
-
-  //   // todos.forEach((todo) => {
-  //   //   if (todo.completed == "completed") {
-  //   //     throw new ConflictException(`Completed Todo cannot be updated. id ${todo.id}`);
-  //   //   }
-  //   // })
-
-  //   const result = await this.prismaService.todo.updateMany({
-  //     where: {
-  //       id: {
-  //         in: todoIDs
-  //       },
-  //       user_id: user.sub,
-
-  //     },
-  //     data: updateTodoData
-  //   })
-
-  //   if (result.count === 0) {
-  //     throw new NotFoundException("No eligible todos found to update");
-  //   }
+    if (totalAttachments > 5) {
+      throw new BadRequestException(
+        "Maximum 5 attachments are allowed"
+      );
+    }
 
 
-  //   const updatedTodos = await this.prismaService.todo.findMany({
-  //     where: {
-  //       id: {
-  //         in: todoIDs,
-  //       },
-  //       user_id: user.sub,
-  //     },
-  //   });
+    const uploadResults = await Promise.allSettled(newFiles.map((file) => saveAttachment(file, this.folderName, FILE_EXTENSIONS)));
 
 
-  //   return {
-  //     updatedCount: `${result.count} (s) item is updated`,
-  //     updatedTodos,
-  //     msg: "Todo updated successfully"
-  //   }
-  // }
+    const attachments = uploadResults.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+
+    console.log('-- HELLO', attachments)
+
+    let updatedTasks;
+
+    try {
+
+      const hasFailed = uploadResults.some((result) => result.status === "rejected");
+      if (hasFailed) {
+        throw new InternalServerErrorException("One or more attachment uploads failed");
+      }
+
+      updatedTasks = await this.prismaService.$transaction(async (ts) => {
+
+        await ts.tasks.update({
+          where: {
+            id: tasksID,
+            creator_id: user.sub,
+            status: true
+          },
+          data: taskData
+        });
+
+        if (attachmentsToRemove.length > 0) {
+          await ts.taskAttachments.deleteMany({
+            where: {
+              task_id: tasksID,
+              id: {
+                in: removed_attachments
+              }
+            }
+          })
+        }
+
+        if (attachments.length > 0) {
+          await ts.taskAttachments.createMany({
+            data: attachments.map((attachment) => ({
+              task_id: tasksID,
+              title: attachment.attachment_name,
+              mimeType: attachment.attachment_mimetype,
+              url: attachment.attachment,
+              status: true,
+            }))
+          })
+        }
+
+
+        return await ts.tasks.findUniqueOrThrow({
+          where: {
+            id: tasksID,
+            creator_id: user.sub,
+            status: true
+          },
+          include: {
+            taskAttachments: {
+              where: {
+                status: true
+              }
+            }
+          }
+        });
+
+      })
+
+    } catch (error) {
+      await Promise.allSettled(attachments.map((file) => deleteStoredFile(file.attachment)));
+      throw error;
+    }
+
+
+    if (attachmentsToRemove.length > 0) {
+      await Promise.allSettled(attachmentsToRemove.map((remove) => {
+        deleteStoredFile(remove.url)
+      }))
+    }
+
+    return {
+      updatedTasks,
+      msg: "Task updated successfully"
+    }
+  }
 }

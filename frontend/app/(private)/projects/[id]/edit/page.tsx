@@ -83,7 +83,7 @@ export default function AddProjectPage() {
         fetchProject();
     }, [id, reset, router])
 
-    const addProjectSubmitForm = async (data: AddProjectValues) => {
+    const editProjectSubmitForm = async (data: AddProjectValues) => {
         try {
             const { attachment, ...rest } = data;
 
@@ -147,7 +147,7 @@ export default function AddProjectPage() {
             <Card className="">
                 <CardContent className="p-6 sm:p-8 relative">
                     {loading && <FullScreenLoader />}
-                    <form onSubmit={handleSubmit(addProjectSubmitForm)} className="space-y-6">
+                    <form onSubmit={handleSubmit(editProjectSubmitForm)} className="space-y-6">
                         <FieldSet>
                             <FieldGroup>
                                 <Controller

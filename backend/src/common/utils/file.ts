@@ -3,14 +3,15 @@ import { randomUUIDv7 } from 'crypto';
 import type { Express } from 'express'
 import { mkdir, unlink, writeFile } from 'fs/promises';
 import { join } from 'path';
-
-const staticPath = `uploads`
-export async function saveAttachment(file: Express.Multer.File, folder: string, allowedExtenstion: Record<string, string>): Promise<{
+export type attachementReturnType = {
     attachment: string;
     attachment_name: string;
     attachment_size: number;
     attachment_mimetype: string
-}> {
+
+}
+const staticPath = `uploads`
+export async function saveAttachment(file: Express.Multer.File, folder: string, allowedExtenstion: Record<string, string>): Promise<attachementReturnType> {
 
     const valieExtenstions = allowedExtenstion[file?.mimetype];
 

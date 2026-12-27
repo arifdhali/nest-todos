@@ -28,10 +28,18 @@ export const addTodoSchema = z.object({
         .int()
         .min(1, "Priority is required")
         .max(999, "Priority can be Maxium 999 "),
-    attachment: attachmentSchema
+    attachment: attachmentSchema.optional()
 
 
 })
 
 export type AddTodoValues = z.infer<typeof addTodoSchema>;
 export type AddTodoInput = z.input<typeof addTodoSchema>;
+
+
+export const editTaskSchema = addTodoSchema.omit({
+    project_id: true,
+});
+
+export type EditTaskValues = z.infer<typeof editTaskSchema>;
+export type EditTaskInput = z.input<typeof editTaskSchema>;

@@ -72,74 +72,7 @@ type MenuItem = BaseMenuItem & (
         href?: never;
     }
 );
-const menuItems: MenuItem[] = [
-    {
-        id: "dashboard",
-        title: "Dashboard",
-        href: "/dashboard",
-        icon: LayoutDashboard,
-    },
-    {
-        id: "members",
-        title: "My Members",
-        icon: FolderKanban,
-        allowedRoles: ["pm"],
-        children: [
-            {
-                title: "All Members",
-                href: "/members",
-            },
-            {
-                title: "Add Members",
-                href: "/members/new",
-            },
-        ],
-    },
-    {
-        id: "projects",
-        title: "My Projects",
-        icon: FolderKanban,
-        allowedRoles: ["pm"],
-        children: [
-            {
-                title: "All Projects",
-                href: "/projects",
 
-            },
-            {
-                title: "Add Project",
-                href: "/projects/new",
-            },
-        ],
-    },
-    {
-        id: "tasks",
-        title: "My Tasks",
-        icon: CheckSquare,
-        allowedRoles: ["pm", "user"],
-        children: [
-            {
-                title: "All Tasks",
-                href: "/tasks",
-            },
-            {
-                title: "Add Task",
-                href: "/tasks/new",
-                allowedRoles: ["pm"]
-            },
-            {
-                title: "Waiting for Approval",
-                href: "/tasks/waiting-for-approval",
-                allowedRoles: ["pm"]
-            },
-            {
-                title: "In review",
-                href: "/tasks/in-review",
-                allowedRoles: ["user"]
-            },
-        ],
-    },
-];
 
 function hasAccess(role: Role, allowedRoles?: Role[]) {
     return !allowedRoles || allowedRoles.includes(role);
@@ -170,6 +103,70 @@ function getVisibleMenus(menus: MenuItem[], role: Role) {
 }
 
 export function AppSidebar({ role }: { role: Role }) {
+    const menuItems: MenuItem[] = [
+        {
+            id: "dashboard",
+            title: "Dashboard",
+            href: "/dashboard",
+            icon: LayoutDashboard,
+        },
+        {
+            id: "members",
+            title: "My Members",
+            icon: FolderKanban,
+            allowedRoles: ["pm"],
+            children: [
+                {
+                    title: "All Members",
+                    href: "/members",
+                },
+                {
+                    title: "Add Members",
+                    href: "/members/new",
+                },
+            ],
+        },
+        {
+            id: "projects",
+            title: "My Projects",
+            icon: FolderKanban,
+            allowedRoles: ["pm"],
+            children: [
+                {
+                    title: "All Projects",
+                    href: "/projects",
+
+                },
+                {
+                    title: "Add Project",
+                    href: "/projects/new",
+                },
+            ],
+        },
+        {
+            id: "tasks",
+            title: "My Tasks",
+            icon: CheckSquare,
+            allowedRoles: ["pm", "user"],
+            children: [
+                {
+                    title: "All Tasks",
+                    href: "/tasks",
+                },
+                {
+                    title: "Add Task",
+                    href: "/tasks/new",
+                    allowedRoles: ["pm"]
+                },
+
+                {
+                    title: role == "pm" ? "Waiting for Approval" : "In review",
+                    href: "/tasks/in-review",
+                    allowedRoles: ["pm", "user"]
+                },
+            ],
+        },
+    ];
     const visibleMenus = getVisibleMenus(menuItems, role);
     const pathname = usePathname();
 
@@ -211,7 +208,7 @@ export function AppSidebar({ role }: { role: Role }) {
             <SidebarContent>
                 <SidebarGroup>
                     <SidebarGroupLabel>
-                        Workspace
+                        LOGO
                     </SidebarGroupLabel>
 
                     <SidebarGroupContent>
@@ -232,7 +229,7 @@ export function AppSidebar({ role }: { role: Role }) {
                                                     handleMenuChange(open ? item.id : null)
                                                 }
                                             >
-                                                <CollapsibleTrigger render={
+                                                <CollapsibleTrigger className={"cursor-pointer"} render={
                                                     <SidebarMenuButton
                                                         tooltip={item.title}
                                                         isActive={isActive}
@@ -250,13 +247,12 @@ export function AppSidebar({ role }: { role: Role }) {
                                                             const childActive = activeRoute === child.href;
 
                                                             return (
-                                                                <SidebarMenuSubItem
-                                                                    key={child.href}
-                                                                >
+                                                                <SidebarMenuSubItem key={child.href}>
                                                                     <SidebarMenuSubButton
                                                                         isActive={childActive}
                                                                         render={
                                                                             <Link
+                                                                                className={`${isActive ? "text-primary" : ""}`}
                                                                                 href={child.href}
                                                                                 aria-current={pathname === child.href ? "page" : undefined}
                                                                             />

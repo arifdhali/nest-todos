@@ -16,6 +16,7 @@ type sharedUser = {
 
 
 export interface AllTasks extends Tasks {
+    assignedTo?: string[];
     created_by: string;
     project_title: string;
 }

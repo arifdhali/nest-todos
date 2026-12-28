@@ -68,10 +68,10 @@ export default function TodosPage() {
     const delteDefaultMsg = "Are you sure you want to delete this task"
     const [deleteModalContent, setDeleteModalContent] = useState(delteDefaultMsg);
     const [deleteId, setDeleteId] = useState<string>("");
-    const [deleteLoading, setDeleteLoading] = useState({
+    const [deleteLoading, setLoading] = useState({
         delete: false,
         complete: false,
-        fetch: false,
+        fetch: true,
     })
     const [page, setPage] = useState(1);
     const [perPage, setPerPage] = useState(10);
@@ -88,7 +88,9 @@ export default function TodosPage() {
     const debouncedSearch = useDebounce(search, 400)
 
     useEffect(() => {
+
         const getTodos = async () => {
+
             setselectedTasks([]);
             try {
                 const response = await API.get("/tasks", {
@@ -106,7 +108,7 @@ export default function TodosPage() {
             } catch (err) {
                 console.log(err)
             } finally {
-                setDeleteLoading((prev) => ({
+                setLoading((prev) => ({
                     ...prev,
                     fetch: false
                 }));
@@ -135,7 +137,7 @@ export default function TodosPage() {
         if (!deleteId || deleteLoading) return;
 
         try {
-            setDeleteLoading((prev) => ({
+            setLoading((prev) => ({
                 ...prev,
                 delete: true
             }))
@@ -176,7 +178,7 @@ export default function TodosPage() {
             }));
             toast.error(err?.response.data.message);
         } finally {
-            setDeleteLoading((prev) => ({
+            setLoading((prev) => ({
                 ...prev,
                 delete: false
             }));
@@ -197,28 +199,28 @@ export default function TodosPage() {
     };
 
 
-    const makeCompelete = async (actionType: { type?: string | undefined } = { type: "complete" }) => {
-
-        console.log(selectedTasks)
-        const URL = `/tasks/make${actionType.type == "incomplete" ? "in" : ""}-complete`
+    const makeCompelete = async () => {
         try {
-
             const response = await API.post(`/tasks/submit`, {
                 ids: selectedTasks,
             });
+            console.log(response)
 
             if (response.data.success) {
-                const { updatedTodos: update_todo } = response.data.data;
-                console.log(update_todo)
-                // setTasks((prev) =>
-                //     prev.map((todo) => {
-                //         const updated = update_todo.find((item) => item.id == todo.id);
-                //         return updated ? { ...todo, ...updated } : todo;
-                //     })
-                // )
+                const updateTask = response.data.data;
+                setTasks((prev) =>
+                    prev.map((task) => {
+                        const updated = updateTask?.find((item) => item.id == task.id);
+                        return updated ? { ...task, completed: updated.completed, } : task;
+                    })
+                )
 
-                toast.success(response.data.data.msg)
-                setselectedTasks([])
+                setOpenModal((prev) => ({
+                    ...prev,
+                    complete: false
+                }))
+                toast.success(response.data.message)
+                setselectedTasks([]);
             }
 
         } catch (err) {
@@ -355,8 +357,8 @@ export default function TodosPage() {
                                         </TableHead>
                                         <TableHead className="">Projects Title</TableHead>
                                         <TableHead className="text-center">Priority</TableHead>
-                                        <TableHead>Assigned On</TableHead>
-                                        <TableHead className="text-center">Created by</TableHead>
+                                        <TableHead className="text-center">Assigned On</TableHead>
+                                        <TableHead className="text-center"> {isMember ? "Created by" : "Assigned To"} </TableHead>
                                         <TableHead className="text-center">Status</TableHead>
                                         <TableHead className="text-center  px-5">
                                             Actions
@@ -431,7 +433,7 @@ export default function TodosPage() {
                                                         </TableCell>
 
                                                         <TableCell>
-                                                            <div className="flex flex-col gap-1">
+                                                            <div className="flex items-center flex-col gap-1">
                                                                 <span className="text-sm">
                                                                     {moment(todo.date).format("DD-MM-YYYY")}
                                                                 </span>
@@ -443,15 +445,19 @@ export default function TodosPage() {
                                                         </TableCell>
 
                                                         <TableCell>
-                                                            {todo.created_by && (
-                                                                <div className={`mx-auto select-none rounded-full ${todo.created_by == "Me" ? "bg-violet-500" : "bg-yellow-500"} w-8 h-8 flex items-center justify-center text-nowrap overflow-clip text-xs text-white`}>
+                                                            {isMember && todo.created_by ? (
+                                                                <div className={`text-center `}>
                                                                     {todo.created_by}
+                                                                </div>
+                                                            ) : (
+                                                                <div className={`text-center `}>
+                                                                    {todo.assignedTo?.flatMap((user) => user).join(",")}
                                                                 </div>
                                                             )}
                                                         </TableCell>
                                                         <TableCell>
                                                             <div className="flex justify-center">
-                                                                {todo.completed === "in_review" ? (
+                                                                {todo.completed === "inreview" ? (
                                                                     <Badge
                                                                         variant="outline"
                                                                         className="mx-auto gap-1.5 border-amber-200 bg-amber-50 text-xs font-normal text-amber-700"
@@ -518,14 +524,13 @@ export default function TodosPage() {
                                             <TableRow>
                                                 <TableCell
                                                     colSpan={8}
-                                                    className="h-24 text-center text-muted-foreground"
+                                                    className="text-center text-muted-foreground"
                                                 >
                                                     <div className="flex flex-col items-center justify-center gap-3 text-center">
                                                         <div className="flex size-16 items-center justify-center rounded-full bg-violet-50 text-violet-400">
                                                             <Inbox size={30} />
                                                         </div>
 
-                                                        <h3 className="font-semibold">No tasks found</h3>
 
                                                         <p className="max-w-75 text-sm text-muted-foreground">
                                                             {search ? "No tasks match your search. Try a different keyword." : "No Tasks found here."}                                                        </p>
@@ -578,15 +583,10 @@ export default function TodosPage() {
                     </DialogHeader>
 
                     <DialogFooter className="mt-4 gap-2">
-                        <DialogClose
-                            className={"bg-yellow-300 font-medium hover:bg-yellow-400 transition-all w-25 rounded-lg cursor-pointer"}>
-                            Close
-                        </DialogClose>
-
+                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
                         <Button
                             onClick={makeCompelete}
                             variant="success"
-                            className={'w-25'}
                             disabled={deleteLoading.complete}
                         >
                             {deleteLoading.complete && <Spinner />}
@@ -615,11 +615,7 @@ export default function TodosPage() {
                     </DialogHeader>
 
                     <DialogFooter className="mt-4 gap-2">
-                        <DialogClose
-                            className={"bg-yellow-300 font-medium w-25 rounded-lg cursor-pointer"}>
-                            Close
-                        </DialogClose>
-
+                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
                         <Button
                             onClick={confirmDeleteTodo}
                             variant="destructive"

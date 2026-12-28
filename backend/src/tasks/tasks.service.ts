@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Injectable, InternalServerErrorException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, ConflictException, ForbiddenException, Injectable, InternalServerErrorException, NotFoundException, Optional, UnauthorizedException } from '@nestjs/common';
 import { CreateTodoDto, SharedPermissionDto } from './dto/create-todo.dto.js';
 import { UpdateTodoDto } from './dto/update-todo.dto.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
@@ -20,6 +20,7 @@ export class TasksService {
   constructor(private readonly prismaService: PrismaService,
     private readonly configService: ConfigService,
     @InjectQueue(queueNameList.email)
+    @Optional()
     private readonly emailQueue: Queue,
     private readonly userService: UsersService
   ) { }
@@ -276,17 +277,18 @@ export class TasksService {
         text: ""
       },
       fileName: "new_task"
+
     }
 
-    await this.emailQueue.add(EMAIL_JOB.ASSIGNED_TASK, emailData, {
-      attempts: 5,
-      backoff: {
-        type: "exponential",
-        delay: 2000
-      },
-      removeOnComplete: 1000,
-      removeOnFail: false
-    })
+    // await this.emailQueue.add(EMAIL_JOB.ASSIGNED_TASK, emailData, {
+    //   attempts: 5,
+    //   backoff: {
+    //     type: "exponential",
+    //     delay: 2000
+    //   },
+    //   removeOnComplete: 1000,
+    //   removeOnFail: false
+    // })
 
     return {
       result,
@@ -352,19 +354,19 @@ export class TasksService {
               title: true
             }
           },
-          ...(!isMember && {
-            taskShared: {
-              select: {
-                receiver: {
-                  select: {
-                    id: true,
-                    first_name: true,
-                    last_name: true
-                  }
+
+          taskShared: {
+            select: {
+              receiver: {
+                select: {
+                  id: true,
+                  first_name: true,
+                  last_name: true
                 }
               }
             }
-          })
+          }
+
         },
         take,
         skip,
@@ -405,7 +407,7 @@ export class TasksService {
       completed: task.completed,
       priority: task.priority,
       project_title: task.projects.title,
-
+      assignedTo: task.taskShared.flatMap((user) => [user.receiver.first_name, user.receiver.last_name].filter((Boolean)).join(" ")),
       created_by: task.user.id === user.sub
         ? "You"
         : task.user.first_name,
@@ -413,7 +415,6 @@ export class TasksService {
 
     }));
 
-    console.log(result)
     return {
       tasks: result,
       pagination: getPaginationMeta(page, perPage, total)

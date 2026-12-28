@@ -10,8 +10,9 @@ import {
     AlertTriangle,
     ClipboardCheck,
     Clock3,
-    FolderKanban,
     Inbox,
+    OctagonX,
+    BadgeCheck,
 } from "lucide-react";
 
 import { isAxiosError } from "axios";
@@ -33,6 +34,7 @@ import {
 
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -48,8 +50,11 @@ import { toast } from "sonner";
 
 import CustomPagination from "@/components/custom-pagination";
 import useDebounce from "@/components/debounced-search";
+import { useAuth } from "@/context/auth-context";
 
 export default function InReviewTasksPage() {
+    const { user } = useAuth();
+    const isMember = user?.role == "user";
     const [tasks, setTasks] = useState<AllTasks[]>([]);
     const [search, setSearch] = useState("");
     const [loading, setLoading] = useState(true);
@@ -69,19 +74,14 @@ export default function InReviewTasksPage() {
 
     // Delete modal states
 
-    const [selectedTask, setSelectedTask] = useState<AllTasks | null>(null);
+    const [selectedTask, setSelectedTask] = useState<number | null>(null);
 
-    const [deleteLoading, setDeleteLoading] = useState(false);
-    const [forceDelete, setForceDelete] = useState(false);
+    const [rejectLoading, setRejectLoading] = useState(false);
 
-    const defaultDeleteMessage = "Are you sure you want to delete this task?";
 
-    const [deleteModalContent, setDeleteModalContent] =
-        useState(defaultDeleteMessage);
 
     const debouncedSearch = useDebounce(search, 400);
 
-    // ==================== Fetch Tasks ====================
 
     useEffect(() => {
         const controller = new AbortController();
@@ -132,55 +132,33 @@ export default function InReviewTasksPage() {
 
 
     const handleDeleteTask = (task: AllTasks) => {
-        setSelectedTask(task);
-        setForceDelete(false);
-        setDeleteModalContent(defaultDeleteMessage);
+        setSelectedTask(task.id);
     };
 
-    const confirmDeleteTask = async () => {
-        if (!selectedTask || deleteLoading) return;
+    const rejectTask = async () => {
+        if (isMember || !selectedTask || rejectLoading) return;
 
         try {
-            setDeleteLoading(true);
-
-            const response = await API.delete(`/tasks/${selectedTask.id}`, {
-                params: {
-                    forceDelete,
-                },
+            setRejectLoading(true);
+            const response = await API.post(`/tasks/submit`, {
+                ids: selectedTask,
+                reject: true,
             });
 
             if (response.data.success) {
-                const confirmationRequired = response.data.data?.confirmationRequired;
-
-                if (confirmationRequired && !forceDelete) {
-                    setDeleteModalContent(response.data.message);
-                    setForceDelete(true);
-
-                    return;
-                }
-
-                setTasks((prev) => prev.filter((task) => task.id !== selectedTask.id));
-
+                setTasks((prev) => prev.filter((task) => task.id !== selectedTask));
                 setSelectedTask(null);
-                setForceDelete(false);
-
-
                 if (tasks.length === 1 && page > 1) {
                     setPage((prev) => prev - 1);
                 } else {
                     setRefreshKey((prev) => prev + 1);
                 }
-
-                toast.success(response.data.message || "Task deleted successfully");
+                toast.success(response.data.message);
             }
         } catch (error) {
-            toast.error(
-                isAxiosError(error)
-                    ? error.response?.data?.message || "Failed to delete task"
-                    : "Something went wrong",
-            );
+            toast.error(isAxiosError(error) ? error.response?.data?.message || "Failed to reject task" : "Something went wrong",);
         } finally {
-            setDeleteLoading(false);
+            setRejectLoading(false);
         }
     };
 
@@ -194,7 +172,7 @@ export default function InReviewTasksPage() {
 
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight">
-                            In Review Tasks
+                            {isMember ? "In Review " : " Waiting for approval"}
                         </h1>
 
                         <p className="mt-1 text-sm text-muted-foreground">
@@ -245,7 +223,7 @@ export default function InReviewTasksPage() {
 
                                     <TableHead className="text-center">Priority</TableHead>
 
-                                    <TableHead>Assigned On</TableHead>
+                                    <TableHead className="text-center">Assigned On</TableHead>
 
                                     <TableHead className="text-center">Created By</TableHead>
 
@@ -321,7 +299,7 @@ export default function InReviewTasksPage() {
                                             {/* Assigned Date */}
 
                                             <TableCell>
-                                                <div className="flex flex-col gap-1">
+                                                <div className="flex items-center flex-col gap-1">
                                                     <span className="text-sm">
                                                         {moment(task.date).format("DD-MM-YYYY")}
                                                     </span>
@@ -353,31 +331,40 @@ export default function InReviewTasksPage() {
                                             {/* Actions */}
 
                                             <TableCell className="px-5">
-                                                <div className="flex items-center justify-center gap-2">
+                                                <div className="flex items-center justify-center gap-1">
                                                     <Link
                                                         href={`/tasks/${task.id}/view`}
                                                         aria-label="View task"
                                                         title="View task"
-                                                        className={`${buttonVariants({
-                                                            variant: "ghost",
-                                                            size: "icon",
-                                                        })} text-violet-600 hover:bg-violet-100 hover:text-violet-700`}
+                                                        className={`h-8 w-8 text-violet-600 hover:bg-violet-100 hover:text-violet-700 rounded-lg flex items-center justify-center`}
                                                     >
                                                         <EyeIcon size={17} />
                                                     </Link>
 
                                                     {task.isOwner && (
-                                                        <Button
-                                                            type="button"
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            title="Delete task"
-                                                            aria-label="Delete task"
-                                                            onClick={() => handleDeleteTask(task)}
-                                                            className="text-red-500 hover:bg-red-50 hover:text-red-600"
-                                                        >
-                                                            <Trash2 size={17} />
-                                                        </Button>
+                                                        <>
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                title="Delete task"
+                                                                aria-label="Delete task"
+                                                                className="text-green-500 hover:bg-green-50 hover:text-green-600"
+                                                            >
+                                                                <BadgeCheck size={17} />
+                                                            </Button>
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon"
+                                                                title="Delete task"
+                                                                aria-label="Delete task"
+                                                                onClick={() => handleDeleteTask(task)}
+                                                                className="text-red-500 hover:bg-red-50 hover:text-red-600"
+                                                            >
+                                                                <OctagonX size={17} />
+                                                            </Button>
+                                                        </>
                                                     )}
                                                 </div>
                                             </TableCell>
@@ -436,11 +423,11 @@ export default function InReviewTasksPage() {
 
             {/* Delete Confirmation Dialog */}
 
-            < Dialog
+            <Dialog Dialog
                 open={!!selectedTask
                 }
                 onOpenChange={(open) => {
-                    if (!open && !deleteLoading) {
+                    if (!open && !rejectLoading) {
                         setSelectedTask(null);
                     }
                 }}
@@ -451,46 +438,24 @@ export default function InReviewTasksPage() {
                             <AlertTriangle size={26} />
                         </div>
 
-                        <DialogTitle className="text-center">Delete this task?</DialogTitle>
+                        <DialogTitle className="text-center">Reject this review</DialogTitle>
 
                         <DialogDescription className="text-center">
-                            {deleteModalContent}
+                            Are you sure you want to reject this task?
                         </DialogDescription>
                     </DialogHeader>
 
-                    {selectedTask && (
-                        <div className="rounded-lg border bg-muted/40 p-4">
-                            <p className="mb-1 text-xs text-muted-foreground">
-                                Selected task
-                            </p>
 
-                            <p className="text-sm font-semibold">{selectedTask.subject}</p>
-
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                {selectedTask.project_title}
-                            </p>
-                        </div>
-                    )}
 
                     <DialogFooter className="mt-3 gap-2">
-                        <Button
-                            type="button"
-                            variant="outline"
-                            disabled={deleteLoading}
-                            onClick={() => setSelectedTask(null)}
-                        >
-                            Cancel
-                        </Button>
+                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
 
                         <Button
                             type="button"
                             variant="destructive"
-                            disabled={deleteLoading}
-                            onClick={confirmDeleteTask}
-                        >
-                            {deleteLoading && <Spinner />}
-
-                            {forceDelete ? "Yes, delete anyway" : "Delete Task"}
+                            onClick={rejectTask}>
+                            {rejectLoading && <Spinner />}
+                            Reject Task
                         </Button>
                     </DialogFooter>
                 </DialogContent>

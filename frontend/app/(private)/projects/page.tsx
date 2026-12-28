@@ -239,14 +239,14 @@ const Page = () => {
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-lg">
+                <DialogContent  >
                     <DialogHeader>
-                        <DialogTitle className={"text-2xl font-semibold capitalize"}>{pendingMove?.to == "assigned" ? "Assigned Projects" : pendingMove?.to == "completed" ? "Complete your project" : ""}</DialogTitle>
+                        <DialogTitle>{pendingMove?.to == "assigned" ? "Assigned Projects" : pendingMove?.to == "completed" ? "Complete your project" : ""}</DialogTitle>
                         <DialogDescription>
                             {pendingMove?.to == "assigned" ? "Are your sure you want to change projects status to Assigned" : pendingMove?.to == "completed" ? "Are your sure you want to change projects status to Complete" : ""}
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter>
+                    <DialogFooter className="mt-4 gap-2">
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />
                         <Button onClick={handleCofirmMove}>Save changes</Button>
                     </DialogFooter>
@@ -257,26 +257,17 @@ const Page = () => {
                     setSelectedProject(null)
                 }
             }}>
-                <DialogContent className="sm:max-w-md">
+                <DialogContent  >
 
                     <DialogHeader>
-                        <div className="mb-3 mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-600">
-                            <AlertTriangle size={24} />
-                        </div>
-
                         <DialogTitle>Delete this task?</DialogTitle>
-
                         <DialogDescription>
                             {deleteModalContent}
                         </DialogDescription>
                     </DialogHeader>
 
                     <DialogFooter className="mt-4 gap-2">
-                        <DialogClose
-                            className={"bg-yellow-300 font-medium w-25 rounded-lg cursor-pointer"}>
-                            Close
-                        </DialogClose>
-
+                        <DialogClose render={<Button variant="outline">Cancel</Button>} />
                         <Button
                             onClick={confirmDeleteTodo}
                             variant="destructive"

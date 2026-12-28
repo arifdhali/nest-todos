@@ -9,6 +9,7 @@ import { CompletedState, FindTodoQueryDto } from './dto/find-todo.dto.js';
 import type { userType } from '../common/constant/constant.js';
 import { FileFieldsInterceptor, FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
+import { submitTasksDto } from './dto/submit-task.dto.js';
 
 type TaskUploadFiles = {
   attachment?: Express.Multer.File[];
@@ -73,7 +74,7 @@ export class TasksController {
 
 
   @Post("submit")
-  async taskSubmitController(@CurrentUser() user: userType, @Body() body: { ids: string[], completed_at?: string }): Promise<MetaResponse> {
+  async taskSubmitController(@CurrentUser() user: userType, @Body() body: submitTasksDto): Promise<MetaResponse> {
 
 
 

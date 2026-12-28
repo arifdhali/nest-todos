@@ -348,13 +348,16 @@ const MembersPage = () => {
                     </CardContent>
                 </Card>
 
-                <CustomPagination pagination={pagination}
-                    page={page}
-                    perPage={perPage}
-                    setPage={setPage}
-                    setPerPage={handlePerPageChange}
-                    loading={loading} />
-
+                {
+                    pagination.totalPages > 1 && (
+                        <CustomPagination pagination={pagination}
+                            page={page}
+                            perPage={perPage}
+                            setPage={setPage}
+                            setPerPage={handlePerPageChange}
+                            loading={loading} />
+                    )
+                }
             </div>
 
             <Dialog

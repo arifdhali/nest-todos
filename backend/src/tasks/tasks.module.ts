@@ -8,7 +8,7 @@ import { UsersService } from '../users/users.service.js';
   imports: [AuthModule],
   controllers: [TasksController],
   providers: [TasksService, UsersService],
-  exports: []
+  exports: [TasksService]
 })
 export class TasksModule { }
 

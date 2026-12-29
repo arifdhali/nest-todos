@@ -9,7 +9,7 @@ import { CompletedState, FindTodoQueryDto } from './dto/find-todo.dto.js';
 import type { userType } from '../common/constant/constant.js';
 import { FileFieldsInterceptor, FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
-import { submitTasksDto } from './dto/submit-task.dto.js';
+import { submissionTasksDto, submitTasksDto } from './dto/submit-task.dto.js';
 
 type TaskUploadFiles = {
   attachment?: Express.Multer.File[];
@@ -88,6 +88,17 @@ export class TasksController {
       message: update.msg,
       data: update.updatedTodos
     }
+
+  }
+  @Post("/submission/:id")
+  async taskSubmissionController(@CurrentUser() user: userType, @Param() params: { id: string }, @Body() body: submissionTasksDto): Promise<void> {
+    console.log(body)
+    return;
+    // let update = await this.TasksService.submimissionApprove(user, params.id, body);
+    // return {
+    //   message: update.msg,
+    //   data: update.updatedTodos
+    // }
 
   }
 

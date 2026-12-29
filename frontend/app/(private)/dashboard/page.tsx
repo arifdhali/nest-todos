@@ -10,63 +10,91 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useState } from "react";
+import API from "@/lib/api/API";
+import { useAuth } from "@/context/auth-context";
 
-const stats = [
+const clientStats = [
     {
+        key: "totalTask",
         title: "Total Tasks",
-        value: "24",
+        value: "0",
         description: "All your tasks",
         icon: ListTodo,
+        url: `/tasks`,
     },
     {
+        key: "totalProject",
+        title: "Total Project",
+        value: "0",
+        description: "All your projects",
+        icon: ListTodo,
+        url: `/projects`,
+    },
+    {
+        key: "completed",
         title: "Completed",
-        value: "14",
+        value: "0",
         description: "Tasks completed",
         icon: CheckCircle2,
+        url: `/tasks?status=completed`,
     },
     {
-        title: "Pending",
-        value: "08",
-        description: "Tasks remaining",
+        key: "inreview",
+        title: "In Review",
+        value: "0",
+        description: "Tasks waiting for approval",
         icon: Clock,
+        url: `/tasks/in-review`,
     },
     {
-        title: "In Progress",
-        value: "02",
-        description: "Currently working",
+        key: "incompleted",
+        title: "Incomplete",
+        value: "0",
+        description: "Currently In Complete",
         icon: ArrowUpRight,
+        url: `/tasks?status=incomplete`,
     },
 ];
 
-const recentTodos = [
-    {
-        id: 1,
-        title: "Complete dashboard UI",
-        description: "Build the TaskFlow dashboard",
-        priority: "High",
-        status: "In Progress",
-        date: "Nov 15, 2026",
-    },
-    {
-        id: 2,
-        title: "Implement authentication",
-        description: "Connect login and registration APIs",
-        priority: "Medium",
-        status: "Pending",
-        date: "Nov 16, 2026",
-    },
-    {
-        id: 3,
-        title: "Design database schema",
-        description: "Create todo and user models",
-        priority: "Low",
-        status: "Completed",
-        date: "Nov 12, 2026",
-    },
-];
+
 
 export default function DashboardPage() {
+    const { user } = useAuth();
+    const isMember = user?.role == "user";
+
+    const [progress, setProgress] = useState(0);
+    const [recentTasks, setRecentTasks] = useState();
+
+
+
+    useEffect(() => {
+        const fetchData = async () => {
+
+            try {
+
+                const response = await API.get(`/users/dashboard`);
+                if (response.data.success) {
+                    const { data } = response.data;
+                    const statsList = data.stats;
+                    clientStats.forEach((item) => {
+                        if (item.key in statsList) {
+                            item.value = statsList[item.key]
+                        }
+
+                    })
+                    setProgress(data.overall_progress);
+                    setRecentTasks(data.recent_tasks)
+                }
+            } catch (error: unknown) {
+                console.log(error)
+            }
+        }
+        fetchData()
+    }, [])
+
+
+
     return (
         <div className="p-8">
 
@@ -81,27 +109,21 @@ export default function DashboardPage() {
             </div>
 
             {/* Statistics */}
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((stat) => {
+            <div className={`grid gap-5 sm:grid-cols-2 xl:grid-cols-${isMember ? 4 : 5}`}>
+                {clientStats.map((stat) => {
+                    if (isMember && stat.key == "totalProject") return;
                     const Icon = stat.icon;
 
                     return (
-                        <Card key={stat.title} className="border-none shadow-sm">
+                        <Card key={stat.title} className="border-none p-0 group">
                             <CardContent className="flex items-center justify-between p-6">
                                 <div>
-                                    <p className="text-sm text-slate-500">
-                                        {stat.title}
-                                    </p>
+                                    <p className="text-lg font-semibold ">{stat.title}</p>
+                                    <p className="mt-1 text-sm text-slate-600 ">{stat.description}</p>
+                                    <h2 className="my-2 text-3xl font-bold text-primary ">{stat.value}</h2>
 
-                                    <h2 className="mt-2 text-3xl font-bold">
-                                        {stat.value}
-                                    </h2>
-
-                                    <p className="mt-1 text-xs text-slate-400">
-                                        {stat.description}
-                                    </p>
+                                    <Link className="py-2 group-hover:text-primary group-hover:font-medium" href={stat.url}>View More</Link>
                                 </div>
-
                                 <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
                                     <Icon size={23} />
                                 </div>
@@ -123,12 +145,12 @@ export default function DashboardPage() {
                         </div>
 
                         <span className="text-xl font-bold text-violet-600">
-                            58%
+                            {progress}%
                         </span>
                     </div>
 
                     <div className="h-3 overflow-hidden rounded-full bg-slate-100">
-                        <div className="h-full w-[58%] rounded-full bg-violet-600" />
+                        <div style={{ width: `${progress}%` }} className="h-full transition-all delay-300 rounded-full bg-violet-600" />
                     </div>
                 </CardContent>
             </Card>
@@ -151,14 +173,14 @@ export default function DashboardPage() {
                         </Button>
                     </div>
 
-                    <div className="space-y-4">
-                        {recentTodos.map((todo) => (
+                    {/* <div className="space-y-4">
+                        {recentTasks.map((task) => (
                             <div
-                                key={todo.id}
+                                key={task.id}
                                 className="flex flex-wrap items-center justify-between gap-4 rounded-xl border p-4"
                             >
                                 <div>
-                                    <h3 className="font-medium">{todo.title}</h3>
+                                    <h3 className="font-medium">{task.subject}</h3>
                                     <p className="mt-1 text-sm text-slate-500">
                                         {todo.description}
                                     </p>
@@ -181,7 +203,7 @@ export default function DashboardPage() {
                                 </div>
                             </div>
                         ))}
-                    </div>
+                    </div> */}
                 </CardContent>
             </Card>
 

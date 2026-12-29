@@ -77,6 +77,10 @@ export default function InReviewTasksPage() {
     const [selectedTask, setSelectedTask] = useState<number | null>(null);
 
     const [rejectLoading, setRejectLoading] = useState(false);
+    const [open, setOpen] = useState({
+        confirm: false,
+        reject: false
+    })
 
 
 
@@ -133,7 +137,19 @@ export default function InReviewTasksPage() {
 
     const handleDeleteTask = (task: AllTasks) => {
         setSelectedTask(task.id);
+        setOpen((prev) => ({
+            ...prev,
+            reject: true,
+        }))
     };
+    const handleApproveTask = (task: AllTasks) => {
+        setSelectedTask(task.id);
+        setOpen((prev) => ({
+            ...prev,
+            confirm: true,
+        }))
+    };
+
 
     const rejectTask = async () => {
         if (isMember || !selectedTask || rejectLoading) return;
@@ -157,6 +173,31 @@ export default function InReviewTasksPage() {
             }
         } catch (error) {
             toast.error(isAxiosError(error) ? error.response?.data?.message || "Failed to reject task" : "Something went wrong",);
+        } finally {
+            setRejectLoading(false);
+        }
+    };
+    const approveTask = async () => {
+        if (isMember || !selectedTask || rejectLoading) return;
+
+        try {
+            setRejectLoading(true);
+            const response = await API.post(`/tasks/submission/${selectedTask}`, {
+                req_type: "complete",
+            });
+
+            if (response.data.success) {
+                setTasks((prev) => prev.filter((task) => task.id !== selectedTask));
+                setSelectedTask(null);
+                if (tasks.length === 1 && page > 1) {
+                    setPage((prev) => prev - 1);
+                } else {
+                    setRefreshKey((prev) => prev + 1);
+                }
+                toast.success(response.data.message);
+            }
+        } catch (error) {
+            toast.error(isAxiosError(error) ? error.response?.data?.message || "Failed to approve task" : "Something went wrong",);
         } finally {
             setRejectLoading(false);
         }
@@ -350,7 +391,9 @@ export default function InReviewTasksPage() {
                                                                 title="Delete task"
                                                                 aria-label="Delete task"
                                                                 className="text-green-500 hover:bg-green-50 hover:text-green-600"
+                                                                onClick={() => handleApproveTask(task)}
                                                             >
+
                                                                 <BadgeCheck size={17} />
                                                             </Button>
                                                             <Button
@@ -420,27 +463,23 @@ export default function InReviewTasksPage() {
                     />
                 )}
             </div >
-
-            {/* Delete Confirmation Dialog */}
-
-            <Dialog Dialog
-                open={!!selectedTask
-                }
-                onOpenChange={(open) => {
-                    if (!open && !rejectLoading) {
+            <Dialog open={open.reject}
+                onOpenChange={(ok) => {
+                    setOpen((prev) => ({
+                        ...prev,
+                        reject: ok
+                    }))
+                    if (!ok && !rejectLoading) {
                         setSelectedTask(null);
                     }
                 }}
             >
-                <DialogContent className="sm:max-w-md">
+                <DialogContent>
                     <DialogHeader>
-                        <div className="mx-auto mb-3 flex size-14 items-center justify-center rounded-full bg-red-100 text-red-600">
-                            <AlertTriangle size={26} />
-                        </div>
 
-                        <DialogTitle className="text-center">Reject this review</DialogTitle>
+                        <DialogTitle>Reject this review</DialogTitle>
 
-                        <DialogDescription className="text-center">
+                        <DialogDescription>
                             Are you sure you want to reject this task?
                         </DialogDescription>
                     </DialogHeader>
@@ -456,6 +495,35 @@ export default function InReviewTasksPage() {
                             onClick={rejectTask}>
                             {rejectLoading && <Spinner />}
                             Reject Task
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog >
+
+            <Dialog open={open.confirm}
+                onOpenChange={(ok) => {
+                    setOpen((prev) => ({
+                        ...prev,
+                        confirm: ok
+                    }))
+                    if (!ok && !rejectLoading) {
+                        setSelectedTask(null);
+                    }
+                }}
+            >
+                <DialogContent  >
+                    <DialogHeader>
+                        <DialogTitle >Approve and Complete</DialogTitle>
+                        <DialogDescription >
+                            Are you sure you want to approve and complete this task?
+                        </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter className="mt-3 gap-2">
+                        <DialogClose render={<Button className={"w-20"} variant="outline">No</Button>} />
+
+                        <Button type="button" onClick={approveTask} className={"w-20"} variant="success">
+                            {rejectLoading && <Spinner />}
+                            Yes
                         </Button>
                     </DialogFooter>
                 </DialogContent>

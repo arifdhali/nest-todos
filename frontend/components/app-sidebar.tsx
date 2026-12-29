@@ -162,7 +162,6 @@ export function AppSidebar({ role }: { role: Role }) {
                 {
                     title: role == "pm" ? "Waiting for Approval" : "In review",
                     href: "/tasks/in-review",
-                    allowedRoles: ["pm", "user"]
                 },
             ],
         },

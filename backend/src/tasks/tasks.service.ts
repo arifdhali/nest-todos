@@ -13,6 +13,7 @@ import { EMAIL_JOB } from '../mail/mail.constants.js';
 import { UsersService } from '../users/users.service.js';
 import { getPagination, getPaginationMeta } from '../common/utils/pagination.util.js';
 import { replaceEditorImageUrls } from '../common/utils/replaceEditorImageUrls.js';
+import { submissionTasksDto } from './dto/submit-task.dto.js';
 
 @Injectable()
 export class TasksService {
@@ -748,6 +749,49 @@ export class TasksService {
 
     return {
       msg: isMember ? "Task is submitted for review" : "Task is completed successfully",
+      updatedTodos
+    };
+
+  }
+  async submimissionApprove(user: userType, taskIds: string, { req_type }: submissionTasksDto) {
+
+    const userInfo = await this.userService.findByID(user.sub);
+
+    const isMember = user.role == "user";
+    if (isMember) return;
+
+    const task = await this.prismaService.tasks.findMany({
+      where: {
+        id: taskIds
+      }
+    });
+
+    if (!task) {
+      throw new NotFoundException("Task is not found")
+    }
+
+
+    await this.prismaService.tasks.updateMany({
+      where: {
+        id: taskIds
+      },
+      data: {
+        completed: req_type,
+        ...(req_type == "completed" && {
+          completed_at: new Date().toISOString()
+        })
+      },
+
+    })
+
+    const updatedTodos = await this.prismaService.tasks.findMany({
+      where: {
+        id: taskIds
+      }
+    })
+
+    return {
+      msg: req_type == "completed" ? "Task is reject for review" : "Task is completed successfully",
       updatedTodos
     };
 

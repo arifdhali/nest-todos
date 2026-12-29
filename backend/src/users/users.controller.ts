@@ -13,18 +13,18 @@ export class UsersController {
 
 
 
-  // @Get("dashboard")
-  // async userData(@CurrentUser() user: userType): Promise<MetaResponse> {
+  @Get("dashboard")
+  async userData(@CurrentUser() user: userType): Promise<MetaResponse> {
 
 
-  //   let userData = await this.usersService.userData(user)
+    let userData = await this.usersService.userData(user)
 
-  //   return {
-  //     message: "Dashboard retrived successfull",
-  //     data: userData
-  //   }
+    return {
+      message: "Dashboard retrived successfull",
+      data: userData
+    }
 
-  // }
+  }
   @Get("")
   async getUsers(@CurrentUser() user: userType): Promise<MetaResponse> {
 

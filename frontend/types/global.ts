@@ -66,12 +66,12 @@ export interface PaginationMeta {
     hasNextPage: boolean;
     hasPreviousPage: boolean;
 }
+
+
+// export interface viewProject extends ProjectInit {
+
+// }
 export const ACCEPTED_FILE_TYPES = ".pdf, .jpg, .jpeg, .png, .docx";
-
-
-export interface viewProject extends ProjectInit {
-
-}
 export const ACCEPTED_FILE_MIME_TYPES = [
     "application/pdf",
     "image/jpeg",
@@ -79,3 +79,11 @@ export const ACCEPTED_FILE_MIME_TYPES = [
     "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 ];
 
+
+
+
+export const NotificationsType = {
+    PROJECTS: '/projects',
+    TODOS: '/todos',
+    COMMENTS: '/comments',
+}

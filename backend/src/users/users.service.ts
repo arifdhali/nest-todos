@@ -6,12 +6,12 @@ import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { Username } from '../auth/type/type.js';
 import bcrypt from "bcrypt"
 import { ConfigService } from '@nestjs/config';
-import { userInfo } from 'os';
-import { Prisma } from '../generated/prisma/client.js';
+import { completedState, Prisma } from '../generated/prisma/client.js';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prismaService: PrismaService, private readonly configService: ConfigService,
+  constructor(private readonly prismaService: PrismaService,
+    private readonly configService: ConfigService,
   ) { }
 
 
@@ -67,116 +67,107 @@ export class UsersService {
     return user;
   }
 
-  // async userData(user: userType) {
-  //   await this.findByID(user.sub);
-
-  //   let sevenDaysAgo = new Date();
-  //   sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+  async userData(user: userType) {
 
 
+    const userInfo = await this.findByID(user.sub);
 
-  //   let todos = await this.prismaService.users.findMany({
-  //     where: {
-  //       status: true,
-  //       id: user.sub
-  //     },
-  //     select: {
-  //       id: true,
-  //       first_name: true,
-  //       last_name: true,
-  //       todo: {
-  //         where: {
-  //           created_at: {
-  //             gt: sevenDaysAgo
-  //           }
-  //         },
-  //         orderBy: {
-  //           created_at: "desc"
-  //         },
-  //         omit: {
-  //           user_id: true,
-  //           status: true,
-  //           updated_at: true
-  //         },
-  //         take: 5,
-  //       },
-  //       sentTodoShares: {
-  //         select: {
-  //           todo_id: true,
-  //           todo: {
-  //             select: {
-  //               subject: true
-  //             }
-  //           },
-  //           can_read: true,
-  //           can_write: true,
-  //           receiver: {
-  //             select: {
-  //               id: true,
-  //               first_name: true,
-  //               last_name: true
-  //             }
-  //           },
-  //         },
-  //         take: 5
-  //       },
-  //       receiveTodoShares: {
-  //         select: {
-  //           todo_id: true,
-  //           todo: {
-  //             select: {
-  //               subject: true
-  //             }
-  //           },
-  //           can_read: true,
-  //           can_write: true,
-  //           sender: {
-  //             select: {
-  //               id: true,
-  //               first_name: true,
-  //               last_name: true
-  //             }
-  //           },
-  //         },
-  //         take: 5
-  //       },
-  //       history: {
-  //         select: {
-  //           updated_at: true,
-  //           actions: true,
-  //           todo: {
-  //             select: {
-  //               id: true,
-  //               subject: true
-  //             }
-  //           }
-  //         }
-  //       }
-  //     },
-  //   })
+    const isMember = userInfo.role == "user";
+
+    let sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+
+    const tasks = await this.prismaService.tasks.groupBy({
+      by: ['completed'],
+      where: {
+        ...(isMember ? {
+          taskShared: {
+            some: {
+              members_id: user.sub
+            }
+          }
+        } : {
+          creator_id: user.sub
+        }
+        ),
+        status: true,
+      },
+      _count: {
+        _all: true
+      }
+    })
+
+    const totalProjectsCount = await this.prismaService.projects.count({
+      where: {
+        user_id: user.sub,
+        status: true,
+      }
+    })
+
+    const recentTasks = await this.prismaService.tasks.findMany({
+      where: {
+        creator_id: user.sub,
+        status: true
+      },
+      select: {
+        id: true,
+        subject: true,
+        priority: true,
+        completed: true,
+        created_at: true,
+        ...(
+          isMember && {
+            user: {
+              select: {
+                id: true,
+                user_name: true,
+                first_name: true,
+              }
+            },
+          }
+        ),
+        taskShared: {
+          select: {
+            receiver: {
+              select: {
+                id: true,
+                first_name: true,
+                last_name: true
+              }
+            }
+          }
+        },
+        projects: {
+          select: {
+            title: true
+          }
+        }
+      },
+      orderBy: { created_at: "desc" },
+      take: 5,
+    })
+    const getCount = (stats: string) => {
+      const task = tasks.find((task) => task.completed == stats)
+      return task?._count._all ?? 0;
+    };
 
 
-  //   let result = todos.map(({ history: shareHistory, receiveTodoShares, sentTodoShares, ...rest }) => ({
-  //     ...rest,
-  //     history: shareHistory.map((his) => {
-  //       return {
-  //         ...his.todo,
-  //         actions: his.actions,
-  //         updated_at: his.updated_at,
-  //       }
-  //     }),
-  //     reciveTodo: receiveTodoShares.map(({ todo, ...rest }) => ({
-  //       ...todo,
-  //       ...rest
-  //     })),
-  //     sendTodo: sentTodoShares.map(({ todo, ...rest }) => ({
-  //       ...todo,
-  //       ...rest
-  //     })),
-  //   }))[0]
-  //   return result;
+    const totalTask = tasks.reduce((current, item) => item._count._all + current, 0)
+    const completed = getCount(completedState.completed)
+    const result = {
+      stats: {
+        totalProject: totalProjectsCount,
+        totalTask,
+        completed,
+        inreview: getCount(completedState.inreview),
+        incompleted: getCount(completedState.incompleted)
+      },
+      recent_tasks: recentTasks,
+      overall_progress: (completed / totalTask) * 100
+    }
+    return result;
 
-  // }
+  }
 
 
   async update(user: userType, dto: UpdateUserDto) {

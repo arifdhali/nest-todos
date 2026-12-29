@@ -1,0 +1,21 @@
+model Notifications {
+
+id String  @id @default(uuid())
+actor_id Int
+reciver_id Int
+
+type String  // specific type - assigned task,  MEMBER_ADDED , USER_MENTIONED , NEW_COMMENT, COMMENT_REPLY 
+title String
+message String?
+
+
+entity_type  String? // module type - TASK | PROJECT | MEMBERS | GROUPS etc
+entity_id String?
+
+
+is_read Boolean @default(false)
+read_at DateTime? 
+
+
+created_at  DateTime  @default(now())
+}

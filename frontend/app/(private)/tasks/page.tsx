@@ -59,6 +59,7 @@ export default function TodosPage() {
 
     const [todos, setTasks] = useState<AllTasks[]>([]);
     const [search, setSearch] = useState("");
+    const [status, setStatus] = useState("all");
     const [forceDelete, setForceDelete] = useState(false);
     const [selectedTasks, setselectedTasks] = useState<string[]>([]);
     const [openModal, setOpenModal] = useState({
@@ -98,6 +99,7 @@ export default function TodosPage() {
                         page,
                         perPage,
                         search: debouncedSearch,
+                        status
                     },
                 });
                 console.log(response.data)
@@ -117,7 +119,7 @@ export default function TodosPage() {
 
 
         getTodos()
-    }, [perPage, page, debouncedSearch, refreshKey]);
+    }, [perPage, page, debouncedSearch, refreshKey, status]);
 
 
 
@@ -270,25 +272,19 @@ export default function TodosPage() {
                             />
                         </div>
 
-                        {/* <Select value={filters.status} defaultValue={"all"}
-                            onValueChange={(value) => setFilters((prev) => ({
-                                ...prev,
-                                status: value as TodoFilters["status"],
-                                page: 1
-                            }))
-                            }
+                        <Select value={status}
+                            onValueChange={(value) => setStatus(value ? value : "all")}
                         >
                             <SelectTrigger className="w-full sm:w-48">
-                                <SelectValue className={"capitalize"} placeholder="All Tasks" />
+                                <SelectValue className={"capitalize cursor-pointer"} placeholder="All Tasks" />
                             </SelectTrigger>
 
                             <SelectContent>
-                                <SelectItem value="all">All Tasks</SelectItem>
-                                <SelectItem value="progress">In Progress</SelectItem>
-                                <SelectItem value="incompleted">In Completed</SelectItem>
-                                <SelectItem value="completed">Completed</SelectItem>
+                                <SelectItem className={'cursor-pointer'} value="all">All Tasks</SelectItem>
+                                <SelectItem className={'cursor-pointer'} value="incompleted">In Completed</SelectItem>
+                                <SelectItem className={'cursor-pointer'} value="completed">Completed</SelectItem>
                             </SelectContent>
-                        </Select> */}
+                        </Select>
                     </CardContent>
                 </Card>
 
@@ -524,7 +520,7 @@ export default function TodosPage() {
                                             <TableRow>
                                                 <TableCell
                                                     colSpan={8}
-                                                    className="text-center text-muted-foreground"
+                                                    className="text-center text-muted-foreground h-65"
                                                 >
                                                     <div className="flex flex-col items-center justify-center gap-3 text-center">
                                                         <div className="flex size-16 items-center justify-center rounded-full bg-violet-50 text-violet-400">

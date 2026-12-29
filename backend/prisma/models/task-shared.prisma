@@ -2,6 +2,7 @@ model TaskShared {
   id         String   @id @default(uuid())
   task_id    String
   members_id Int
+  task_status completedState @default(incompleted)
   can_read   Boolean  @default(true)
   can_write  Boolean  @default(false)
   created_at DateTime @default(now())

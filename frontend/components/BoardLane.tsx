@@ -141,6 +141,7 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                         </div>
                     ) : tasks.length > 0 ? (
                         tasks.map((task) => {
+                            console.log(task.status)
                             const members = "members" in task ? task.members : [];
                             return (
                                 <motion.article
@@ -176,11 +177,11 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                                             <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/view`}>
                                                 <EyeIcon size={16} />
                                             </Link>
-                                            {type == "not_assigned" && (
-                                                <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/edit`}>
-                                                    <PenBox size={16} />
-                                                </Link>
-                                            )}
+                                            {/* {type == "not_assigned" && ( */}
+                                            <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/edit`}>
+                                                <PenBox size={16} />
+                                            </Link>
+                                            {/* )} */}
                                         </div>
                                     </h3>
 
@@ -196,7 +197,7 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                                                     {task.budget}</div>
                                             </div>
                                             {
-                                                type == "not_assigned" && (
+                                                (
                                                     <div className={`rounded-md px-2 py-1 text-xs text-white font-medium capitalize ${task.status ? "bg-green-500 " : "bg-red-500 "}`}>
                                                         {task.status ? "Active" : "Inactive"}
                                                     </div>
@@ -206,13 +207,13 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                                         {
                                             type != "not_assigned" && (
                                                 <div className="flex -space-x-2">
-                                                    {members.slice(0, 3).map((member) => (
+                                                    {members.length > 0 && members.slice(0, 3).map((member) => (
                                                         <span
-                                                            key={member.id}
-                                                            title={member.first_name}
+                                                            key={member?.id}
+                                                            title={member?.first_name}
                                                             className={`flex px-2 py-1 items-center justify-center rounded-full text-xs font-semibold text-white ring-2 ring-white ${style.avatar}`}
                                                         >
-                                                            {member.first_name}
+                                                            {member?.first_name}
                                                         </span>
                                                     ))}
                                                     {members.length > 3 && (

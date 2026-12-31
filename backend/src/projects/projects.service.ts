@@ -169,7 +169,6 @@ export class ProjectsService {
                         }
 
                     }
-
                 },
             },
             orderBy: [{
@@ -190,14 +189,19 @@ export class ProjectsService {
                 budget: true,
                 tasks: {
                     select: {
-                        user: {
+                        taskShared: {
                             select: {
-                                id: true,
-                                first_name: true
+                                members_id: true,
+                                receiver: {
+                                    select: {
+                                        id: true,
+                                        first_name: true
+                                    }
+                                }
                             }
                         }
-                    }
 
+                    }
                 },
             },
             orderBy: [{
@@ -208,35 +212,51 @@ export class ProjectsService {
 
         const payload = {
             not_assigned: notAssignedYet,
-            assigned: assignedAtLeastOne.map((assigned) => ({
-                id: assigned.id,
-                title: assigned.title,
-                project_status: assigned.project_status,
-                budget: assigned.budget,
-                members: assignedAtLeastOne.map((assigned) => {
-                    assigned.tasks.map((task) => {
-                        const shared = task.taskShared;
-                        shared.map((user) => ({
-                            id: user.receiver.id,
-                            first_name: user.receiver.first_name
-                        }))
+            assigned: assignedAtLeastOne.map((assigned) => {
+                const members = assigned.tasks.flatMap((task) =>
+                    task.taskShared.map((user) => ({
+                        id: user.receiver.id,
+                        first_name: user.receiver.first_name
+                    }))
+                );
 
-                    })
-                })
+                const uniqueMembers = [
+                    ...new Map(
+                        members.map((member) => [member.id, member])
+                    ).values()
+                ];
 
+                return {
+                    id: assigned.id,
+                    title: assigned.title,
+                    project_status: assigned.project_status,
+                    budget: assigned.budget,
+                    members: uniqueMembers
+                };
 
-            })),
-            completed: completedProjects.map((complete) => ({
-                id: complete.id,
-                title: complete.title,
-                project_status: complete.project_status,
-                budget: complete.budget,
-                members: complete.tasks.map((member) => ({
-                    id: member.user.id,
-                    first_name: member.user.first_name
-                }))
+            }),
+            completed: completedProjects.map((complete) => {
+                const members = complete.tasks.flatMap((task) =>
+                    task.taskShared.map((user) => ({
+                        id: user.receiver.id,
+                        first_name: user.receiver.first_name
+                    }))
+                );
 
-            })),
+                const uniqueMembers = [
+                    ...new Map(
+                        members.map((member) => [member.id, member])
+                    ).values()
+                ];
+
+                return {
+                    id: complete.id,
+                    title: complete.title,
+                    project_status: complete.project_status,
+                    budget: complete.budget,
+                    members: uniqueMembers
+                };
+            }),
         }
         return payload;
 

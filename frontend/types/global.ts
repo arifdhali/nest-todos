@@ -1,5 +1,5 @@
 export interface Tasks {
-    id: number;
+    id: number | string;
     subject: string;
     description: string;
     isOwner: boolean;
@@ -57,7 +57,11 @@ export interface AllProjects {
     assigned: ProjectWithMembers[];
     completed: ProjectWithMembers[];
 }
-
+export interface ProjectView extends ProjectInit {
+    endDate: Date,
+    startDate: Date,
+    tasks: []
+}
 export interface PaginationMeta {
     page: number;
     perPage: number;

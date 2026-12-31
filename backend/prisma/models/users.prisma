@@ -16,13 +16,12 @@ model Users {
   created_at   DateTime  @default(now())
   updated_at   DateTime  @default(now())
 
-  history               SharedTodosHistory[] @relation("todoHistory")
-  subscriptions         Subscription?
-  todo                  Tasks[]
-  userSession           UserSession[]
-  MemberAssignedProject ProjectsAssigned[]
-  Projects              Projects[]
-  taskShareds           TaskShared[]
+  history       SharedTodosHistory[] @relation("todoHistory")
+  subscriptions Subscription?
+  todo          Tasks[]
+  userSession   UserSession[]
+  Projects      Projects[]
+  taskShareds   TaskShared[]
 
   @@index([first_name, last_name])
   @@map("users")

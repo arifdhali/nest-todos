@@ -122,8 +122,8 @@ export class ProjectsService {
         let notAssignedYet = await this.prismaService.projects.findMany({
             where: {
                 user_id: user.sub,
-                project_status: "PENDING",
-                projectsAssigned: {
+                project_status: ProjectStatus.PENDING,
+                tasks: {
                     none: {}
                 }
             },
@@ -144,29 +144,32 @@ export class ProjectsService {
         let assignedAtLeastOne = await this.prismaService.projects.findMany({
             where: {
                 user_id: user.sub,
-                project_status: "ASSIGNED",
-                OR: [
-                    {
-                        tasks: {
-                            some: {}
-                        }
-                    }
-                ]
+                project_status: ProjectStatus.ASSIGNED,
+                tasks: {
+                    some: {}
+                }
             },
             select: {
                 id: true,
                 title: true,
                 budget: true,
                 project_status: true,
-                projectsAssigned: {
+                tasks: {
                     select: {
-                        MembersAssigned: {
+                        taskShared: {
                             select: {
-                                id: true,
-                                first_name: true
+                                members_id: true,
+                                receiver: {
+                                    select: {
+                                        id: true,
+                                        first_name: true
+                                    }
+                                }
                             }
                         }
+
                     }
+
                 },
             },
             orderBy: [{
@@ -177,7 +180,7 @@ export class ProjectsService {
 
         const completedProjects = await this.prismaService.projects.findMany({
             where: {
-                project_status: "COMPLETED"
+                project_status: ProjectStatus.COMPLETED
             },
 
             select: {
@@ -185,15 +188,16 @@ export class ProjectsService {
                 title: true,
                 project_status: true,
                 budget: true,
-                projectsAssigned: {
+                tasks: {
                     select: {
-                        MembersAssigned: {
+                        user: {
                             select: {
                                 id: true,
                                 first_name: true
                             }
                         }
                     }
+
                 },
             },
             orderBy: [{
@@ -209,10 +213,17 @@ export class ProjectsService {
                 title: assigned.title,
                 project_status: assigned.project_status,
                 budget: assigned.budget,
-                members: assigned.projectsAssigned.map((member) => ({
-                    id: member.MembersAssigned.id,
-                    first_name: member.MembersAssigned.first_name
-                }))
+                members: assignedAtLeastOne.map((assigned) => {
+                    assigned.tasks.map((task) => {
+                        const shared = task.taskShared;
+                        shared.map((user) => ({
+                            id: user.receiver.id,
+                            first_name: user.receiver.first_name
+                        }))
+
+                    })
+                })
+
 
             })),
             completed: completedProjects.map((complete) => ({
@@ -220,9 +231,9 @@ export class ProjectsService {
                 title: complete.title,
                 project_status: complete.project_status,
                 budget: complete.budget,
-                members: complete.projectsAssigned.map((member) => ({
-                    id: member.MembersAssigned.id,
-                    first_name: member.MembersAssigned.first_name
+                members: complete.tasks.map((member) => ({
+                    id: member.user.id,
+                    first_name: member.user.first_name
                 }))
 
             })),
@@ -307,18 +318,43 @@ export class ProjectsService {
     async viewProject(user: userType, projectID: string) {
         await this.userServices.findByID(user.sub)
 
-        let project = await this.prismaService.projects.findFirst({
-            where: {
-                id: projectID,
-                projectsAssigned: {
-                    some: {}
+        let [project, taskCounts] = await Promise.all([
+            this.prismaService.projects.findFirst({
+                where: {
+                    id: projectID,
+                    user_id: user.sub
+                },
+                include: {
+                    tasks: {
+
+                        include: {
+                            taskAttachments: true,
+                            taskShared: true
+                        }
+                    },
+                    users: true,
+
+                },
+
+            }),
+            this.prismaService.tasks.groupBy({
+                by: ["completed"],
+                where: {
+                    project_id: projectID
+                },
+                _count: {
+                    id: true
                 }
-            },
-            include: {
-                todo: true,
-                users: true
-            }
-        })
+            })
+
+        ])
+        console.log(project)
+        const payload = {
+            ...project,
+        }
+
+
+
 
         return project
     }

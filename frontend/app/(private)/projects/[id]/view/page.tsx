@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 
@@ -36,15 +36,14 @@ import {
     TableRow
 } from "@/components/ui/table";
 import API from "@/lib/api/API";
+import { ProjectView } from "@/types/global";
+import moment from "moment";
 
 // Static Project Data
 const project = {
-    id: "PRJ-204",
     title: "Cloud Platform Modernization",
     description:
         "Migrating legacy billing, authentication, and telemetry pipelines to multi-region managed containers with zero-downtime cutover.",
-    category: "Infrastructure & Core Services",
-    status: "On Track",
     budget: 145000,
     spent: 98600,
     startDate: "Sep 15, 2026",
@@ -195,9 +194,10 @@ const priorityStyles: Record<string, string> = {
 };
 
 export default function ProjectDetailsPage() {
-    const [projects, setProject] = useState();
+    const [projects, setProject] = useState<ProjectView>();
 
     const { id } = useParams<{ id: string }>();
+    encodeURIComponent(id)
 
     const [search, setSearch] = useState("");
     const [status, setStatus] = useState("All");
@@ -212,7 +212,7 @@ export default function ProjectDetailsPage() {
     const formatCurrency = (amount: number) => {
         return new Intl.NumberFormat("en-US", {
             style: "currency",
-            currency: "USD",
+            currency: "INR",
             maximumFractionDigits: 0
         }).format(amount);
     };
@@ -233,11 +233,7 @@ export default function ProjectDetailsPage() {
         return matchesSearch && matchesStatus;
     });
 
-    // Pagination
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredTasks.length / pageSize)
-    );
+
 
     const startIndex = (page - 1) * pageSize;
 
@@ -246,17 +242,18 @@ export default function ProjectDetailsPage() {
         startIndex + pageSize
     );
 
-    const metrics = [
-        {
+    const metrics = useMemo(() => {
+        if (!projects) return [];
+        return [{
             title: "Project Budget",
-            value: formatCurrency(project.budget),
-            description: `${formatCurrency(project.spent)} spent · ${formatCurrency(project.budget - project.spent)} remaining`,
+            value: formatCurrency(projects?.budget),
+            description: `${formatCurrency(project.spent)} spent · ${formatCurrency(projects.budget - project.spent)} remaining`,
             icon: Wallet
         },
         {
             title: "Start & End Date",
-            value: project.endDate,
-            description: `Started on ${project.startDate}`,
+            value: moment(projects?.endDate).format("DD/mm/YYYY"),
+            description: `Started on ${moment(projects?.startDate).format("DD/mm/YYYY")}`,
             icon: CalendarDays
         },
         {
@@ -271,14 +268,15 @@ export default function ProjectDetailsPage() {
             description: `${project.contributors} contributors`,
             icon: Users
         }
-    ];
+        ]
+    }, [projects]);
 
     useEffect(() => {
 
         async function fetchData() {
             try {
-                const response = await API.get(`/projects/${id}`);
-                console.log(response.data);
+                const response = await API.get(`/projects/${id}/view`);
+
                 if (response.data.success) {
                     setProject(response.data.data)
                 }
@@ -287,76 +285,36 @@ export default function ProjectDetailsPage() {
             }
         }
         fetchData();
-    }, [])
+    }, [id])
+    console.log(projects)
 
     return (
         <div className="min-h-screen space-y-8 p-4 md:p-8">
 
-            {/* Breadcrumb */}
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Link href="/projects" className="hover:text-foreground" >
-                    Projects
-                </Link>
-
-                <ChevronRight size={16} />
-                <span className="truncate text-foreground">
-                    {project?.title}
-                </span>
-
-            </div>
 
             {/* Project Header */}
             <section className="flex flex-col justify-between gap-6 lg:flex-row">
 
                 <div className="max-w-3xl space-y-3">
 
-                    <div className="flex flex-wrap items-center gap-3">
-
-                        <Badge
-                            variant="secondary"
-                            className="font-mono"
-                        >
-                            {project.id}
-                        </Badge>
-
-                        <Badge className="bg-green-500/10 text-green-600">
-                            {project.status}
-                        </Badge>
-
-                        <span className="text-sm text-muted-foreground">
-                            {project.category}
-                        </span>
-
-                    </div>
 
                     <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-                        {project.title}
+                        {projects?.title}
                     </h1>
 
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                        {project.description}
+                        {projects?.description}
                     </p>
 
                 </div>
 
-                {/* Action Buttons */}
                 <div className="flex shrink-0 flex-wrap items-start gap-2">
-
-                    <Link
-                        href={`/dashboard/projects/${id}/edit`}
-                        className="inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium hover:bg-muted"
-                    >
-                        <Pencil size={16} />
-                        Edit Project
-                    </Link>
-
                     <Button variant="outline" disabled>
                         <Download size={16} />
                         Export Summary
                     </Button>
 
-                    <Link
-                        href={`/tasks/new?projectId=${encodeURIComponent(id)}`}
+                    <Link href={`/tasks/new?projectId=${encodeURIComponent(id)}`}
                         className="inline-flex h-9 items-center gap-2 rounded-md bg-violet-600 px-4 text-sm font-medium text-white hover:bg-violet-700"
                     >
                         <Plus size={16} />
@@ -376,15 +334,10 @@ export default function ProjectDetailsPage() {
 
                     return (
                         <Card key={metric.title}>
-
                             <CardContent className="space-y-5 p-5">
-
                                 <div className="flex items-center justify-between gap-2">
-
-                                    <span className="text-sm font-medium text-muted-foreground">
-                                        {metric.title}
+                                    <span className="text-sm font-medium text-muted-foreground">                                        {metric.title}
                                     </span>
-
                                     <div className="rounded-lg bg-violet-500/10 p-2">
 
                                         <Icon
@@ -409,17 +362,13 @@ export default function ProjectDetailsPage() {
 
                                             </Avatar>
                                         )}
-
                                         <h3 className="text-xl font-semibold">
                                             {metric.value}
                                         </h3>
-
                                     </div>
-
                                     <p className="text-xs leading-relaxed text-muted-foreground">
                                         {metric.description}
                                     </p>
-
                                 </div>
 
                             </CardContent>
@@ -614,33 +563,24 @@ export default function ProjectDetailsPage() {
 
                 </div>
 
-                {/* Tasks Table */}
-                <div className="overflow-hidden rounded-lg border bg-card">
+                <Card>
+                    <CardContent>
 
-                    <div className="overflow-x-auto">
+                        <Table >
 
-                        <Table className="min-w-[900px]">
-
-                            <TableHeader className="bg-muted/50">
+                            <TableHeader className="">
 
                                 <TableRow>
-
                                     <TableHead className="px-5 py-4">
                                         Task Name
                                     </TableHead>
-
                                     <TableHead className="text-center">
                                         Created By
                                     </TableHead>
-
                                     <TableHead>Assignee</TableHead>
-
                                     <TableHead>Priority</TableHead>
-
                                     <TableHead>Status</TableHead>
-
                                     <TableHead>Due Date</TableHead>
-
                                     <TableHead className="text-right">
                                         Actions
                                     </TableHead>
@@ -761,82 +701,8 @@ export default function ProjectDetailsPage() {
 
                         </Table>
 
-                    </div>
-
-                    {/* Pagination */}
-                    <div className="flex flex-col items-center justify-between gap-4 border-t p-4 sm:flex-row">
-
-                        <p className="text-sm text-muted-foreground">
-
-                            Showing{" "}
-
-                            {filteredTasks.length === 0
-                                ? 0
-                                : startIndex + 1}
-
-                            {" "}-{" "}
-
-                            {Math.min(
-                                startIndex + pageSize,
-                                filteredTasks.length
-                            )}
-
-                            {" "}of {filteredTasks.length} tasks
-
-                        </p>
-
-                        <div className="flex items-center gap-2">
-
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={page === 1}
-                                onClick={() => setPage(page - 1)}
-                            >
-                                <ChevronLeft size={16} />
-                                Previous
-                            </Button>
-
-                            {Array.from(
-                                { length: totalPages },
-                                (_, index) => index + 1
-                            ).map((pageNumber) => (
-
-                                <Button
-                                    key={pageNumber}
-                                    size="sm"
-                                    aria-current={
-                                        page === pageNumber
-                                            ? "page"
-                                            : undefined
-                                    }
-                                    variant={
-                                        page === pageNumber
-                                            ? "default"
-                                            : "outline"
-                                    }
-                                    onClick={() => setPage(pageNumber)}
-                                >
-                                    {pageNumber}
-                                </Button>
-
-                            ))}
-
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={page === totalPages}
-                                onClick={() => setPage(page + 1)}
-                            >
-                                Next
-                                <ChevronRight size={16} />
-                            </Button>
-
-                        </div>
-
-                    </div>
-
-                </div>
+                    </CardContent>
+                </Card>
 
             </section>
 

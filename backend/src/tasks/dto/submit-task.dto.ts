@@ -1,12 +1,15 @@
+import { IsArray, IsBoolean, IsNotEmpty, IsString } from "class-validator";
+
 export class submitTasksDto {
-
-
+    @IsArray()
+    @IsString({ each: true })
+    @IsNotEmpty({ each: true })
     ids: string[];
-    completed_at?: string;
-    complete_status: string;
 }
 
 
 export class submissionTasksDto {
-    req_type: "completed" | "incompleted";
+
+    @IsBoolean()
+    approve: boolean;
 }

@@ -45,15 +45,6 @@ export class ProjectsController {
 
     }
 
-    @Get(":id")
-    async getProjectById(@Param() params: { id: string }): Promise<MetaResponse> {
-        let project = await this.projectsService.projectsById(params.id);
-
-        return {
-            message: "Project retrieved successfull",
-            data: project
-        }
-    }
 
     @Get("/:id/view")
     async getViewPage(@CurrentUser() user: userType, @Param('id', ParseUUIDPipe) id: string): Promise<MetaResponse> {
@@ -65,6 +56,17 @@ export class ProjectsController {
             data: view
         }
     }
+
+    @Get("/:id")
+    async getProjectById(@Param() params: { id: string }): Promise<MetaResponse> {
+        let project = await this.projectsService.projectsById(params.id);
+
+        return {
+            message: "Project retrieved successfull",
+            data: project
+        }
+    }
+
 
     @Post("create")
     @UseInterceptors(FileInterceptor("attachment", {

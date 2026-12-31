@@ -191,7 +191,7 @@ export default function TodosPage() {
     const statusStyles = {
         incompleted: { label: "Incomplete", variant: "destructive" },
         completed: { label: "Completed", variant: "outline" },
-        progress: { label: "In progress", variant: "secondary" },
+        reject: { label: "Rejected", variant: "destructive" },
         in_review: { label: "In review", variant: "default" },
     } as const;
 
@@ -282,6 +282,7 @@ export default function TodosPage() {
                             <SelectContent>
                                 <SelectItem className={'cursor-pointer'} value="all">All Tasks</SelectItem>
                                 <SelectItem className={'cursor-pointer'} value="incompleted">In Completed</SelectItem>
+                                <SelectItem className={'cursor-pointer'} value="reject">Rejected</SelectItem>
                                 <SelectItem className={'cursor-pointer'} value="completed">Completed</SelectItem>
                             </SelectContent>
                         </Select>
@@ -339,7 +340,7 @@ export default function TodosPage() {
                                                                 type="button"
                                                                 className="flex items-center gap-1 h-auto py-1">
                                                                 <TicketCheckIcon size={18} />
-                                                                Mark as Complete
+                                                                {isMember ? "Send for review" : "Mark as Complete"}
                                                             </Button>
 
                                                         </div>
@@ -396,7 +397,7 @@ export default function TodosPage() {
                                                         <TableCell className="px-5">
                                                             <Checkbox
                                                                 disabled={todo.completed == "completed"}
-                                                                className={`${todo.completed != "completed" ? "cursor-pointer" : "cursor-not-allowed"} w-5 h-5 border border-violet-400 ${todo.completed == "completed" ? "data-checked:border-yellow-500 data-checked:bg-yellow-500" : ""}`}
+                                                                className={`${todo.completed != "completed" ? "cursor-pointer" : "cursor-not-allowed"} w-5 h-5 border border-violet-400 ${todo.completed == "completed" ? "data-checked:border-green-500 data-checked:bg-green-500" : ""}`}
                                                                 aria-label={`Select ${todo.subject}`}
                                                                 checked={selectedTasks.includes(String(todo.id)) || todo.completed == "completed"}
                                                                 onCheckedChange={(checked) => {
@@ -477,15 +478,6 @@ export default function TodosPage() {
                                                         <TableCell>
                                                             <div className="flex items-center justify-center gap-1">
 
-                                                                <Button
-                                                                    variant="ghost"
-                                                                    size="icon"
-                                                                    aria-label="Edit task"
-                                                                >
-                                                                    <Link href={`/tasks/${todo.id}/view`}>
-                                                                        <EyeIcon size={17} />
-                                                                    </Link>
-                                                                </Button>
                                                                 {
                                                                     todo.isOwner && (
                                                                         <>

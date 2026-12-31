@@ -1,46 +1,14 @@
 "use client";
-
 import { useEffect, useState } from "react";
-import Link from "next/link";
-
-import {
-    Search,
-    Trash2,
-    EyeIcon,
-    AlertTriangle,
-    ClipboardCheck,
-    Clock3,
-    Inbox,
-    OctagonX,
-    BadgeCheck,
-} from "lucide-react";
-
+import { Search, ClipboardCheck, Clock3, Inbox, OctagonX, BadgeCheck, } from "lucide-react";
 import { isAxiosError } from "axios";
-
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
-
-import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
-
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, } from "@/components/ui/table";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, } from "@/components/ui/dialog";
 
 import API from "@/lib/api/API";
 import { AllTasks, PaginationMeta } from "@/types/global";
@@ -74,7 +42,7 @@ export default function InReviewTasksPage() {
 
     // Delete modal states
 
-    const [selectedTask, setSelectedTask] = useState<number | null>(null);
+    const [selectedTask, setSelectedTask] = useState<string | number>();
 
     const [rejectLoading, setRejectLoading] = useState(false);
     const [open, setOpen] = useState({
@@ -135,7 +103,7 @@ export default function InReviewTasksPage() {
     };
 
 
-    const handleDeleteTask = (task: AllTasks) => {
+    const handleRejectTask = (task: AllTasks) => {
         setSelectedTask(task.id);
         setOpen((prev) => ({
             ...prev,
@@ -156,20 +124,23 @@ export default function InReviewTasksPage() {
 
         try {
             setRejectLoading(true);
-            const response = await API.post(`/tasks/submit`, {
-                ids: selectedTask,
-                reject: true,
+            const response = await API.post(`/tasks/submission/${selectedTask}`, {
+                approve: false,
             });
 
             if (response.data.success) {
                 setTasks((prev) => prev.filter((task) => task.id !== selectedTask));
-                setSelectedTask(null);
+                setSelectedTask('');
                 if (tasks.length === 1 && page > 1) {
                     setPage((prev) => prev - 1);
                 } else {
                     setRefreshKey((prev) => prev + 1);
                 }
                 toast.success(response.data.message);
+                setOpen((prev) => ({
+                    ...prev,
+                    reject: false
+                }))
             }
         } catch (error) {
             toast.error(isAxiosError(error) ? error.response?.data?.message || "Failed to reject task" : "Something went wrong",);
@@ -183,19 +154,24 @@ export default function InReviewTasksPage() {
         try {
             setRejectLoading(true);
             const response = await API.post(`/tasks/submission/${selectedTask}`, {
-                req_type: "complete",
+                approve: true,
             });
 
             if (response.data.success) {
                 setTasks((prev) => prev.filter((task) => task.id !== selectedTask));
-                setSelectedTask(null);
+                setSelectedTask('');
                 if (tasks.length === 1 && page > 1) {
                     setPage((prev) => prev - 1);
                 } else {
                     setRefreshKey((prev) => prev + 1);
                 }
                 toast.success(response.data.message);
+                setOpen((prev) => ({
+                    ...prev,
+                    confirm: false
+                }))
             }
+
         } catch (error) {
             toast.error(isAxiosError(error) ? error.response?.data?.message || "Failed to approve task" : "Something went wrong",);
         } finally {
@@ -373,14 +349,6 @@ export default function InReviewTasksPage() {
 
                                             <TableCell className="px-5">
                                                 <div className="flex items-center justify-center gap-1">
-                                                    <Link
-                                                        href={`/tasks/${task.id}/view`}
-                                                        aria-label="View task"
-                                                        title="View task"
-                                                        className={`h-8 w-8 text-violet-600 hover:bg-violet-100 hover:text-violet-700 rounded-lg flex items-center justify-center`}
-                                                    >
-                                                        <EyeIcon size={17} />
-                                                    </Link>
 
                                                     {task.isOwner && (
                                                         <>
@@ -402,7 +370,7 @@ export default function InReviewTasksPage() {
                                                                 size="icon"
                                                                 title="Delete task"
                                                                 aria-label="Delete task"
-                                                                onClick={() => handleDeleteTask(task)}
+                                                                onClick={() => handleRejectTask(task)}
                                                                 className="text-red-500 hover:bg-red-50 hover:text-red-600"
                                                             >
                                                                 <OctagonX size={17} />
@@ -470,7 +438,7 @@ export default function InReviewTasksPage() {
                         reject: ok
                     }))
                     if (!ok && !rejectLoading) {
-                        setSelectedTask(null);
+                        setSelectedTask('');
                     }
                 }}
             >
@@ -507,7 +475,7 @@ export default function InReviewTasksPage() {
                         confirm: ok
                     }))
                     if (!ok && !rejectLoading) {
-                        setSelectedTask(null);
+                        setSelectedTask('');
                     }
                 }}
             >

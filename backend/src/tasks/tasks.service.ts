@@ -424,7 +424,7 @@ export class TasksService {
 
   async findOne(user: userType, task_id: string) {
 
-    const userInfo = await this.userService.findByID(user.sub);
+    await this.userService.findByID(user.sub);
 
     let tasks = await this.prismaService.tasks.findFirst({
       where: {
@@ -705,9 +705,9 @@ export class TasksService {
 
   async submitTasks(user: userType, taskIds: { ids: string[] }, needToUpdate?: UpdateTodoDto) {
 
-    const userInfo = await this.userService.findByID(user.sub);
+    await this.userService.findByID(user.sub);
 
-    const isMember = user.role != "pm";
+    const isMember = user.role == "user";
 
     const task = await this.prismaService.tasks.findMany({
       where: {
@@ -753,9 +753,9 @@ export class TasksService {
     };
 
   }
-  async submimissionApprove(user: userType, taskIds: string, { req_type }: submissionTasksDto) {
+  async submimissionApprove(user: userType, taskIds: string, { approve }: submissionTasksDto) {
 
-    const userInfo = await this.userService.findByID(user.sub);
+    await this.userService.findByID(user.sub);
 
     const isMember = user.role == "user";
     if (isMember) return;
@@ -770,19 +770,27 @@ export class TasksService {
       throw new NotFoundException("Task is not found")
     }
 
+    const needTOUpdate = {}
+    Object.assign(needTOUpdate, {
+      completed: "completed",
+      completed_at: new Date().toISOString()
+    })
+    if (!approve) {
+      Object.assign(needTOUpdate, {
+        completed: "reject",
+      })
+    }
 
     await this.prismaService.tasks.updateMany({
       where: {
         id: taskIds
       },
-      data: {
-        completed: req_type,
-        ...(req_type == "completed" && {
-          completed_at: new Date().toISOString()
-        })
-      },
+      data: needTOUpdate,
 
     })
+    //  if reject 
+
+    // Notifications
 
     const updatedTodos = await this.prismaService.tasks.findMany({
       where: {
@@ -791,7 +799,7 @@ export class TasksService {
     })
 
     return {
-      msg: req_type == "completed" ? "Task is reject for review" : "Task is completed successfully",
+      msg: approve ? "Task is completed successfully" : "Task is reject for review",
       updatedTodos
     };
 

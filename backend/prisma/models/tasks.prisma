@@ -25,6 +25,6 @@ model Tasks {
 enum completedState {
   inreview
   completed
-  progress
+  reject
   incompleted
 }

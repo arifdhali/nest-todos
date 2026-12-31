@@ -72,11 +72,8 @@ export class TasksController {
     }
   }
 
-
   @Post("submit")
   async taskSubmitController(@CurrentUser() user: userType, @Body() body: submitTasksDto): Promise<MetaResponse> {
-
-
 
     const needToUpdate: UpdateTodoDto = {
       completed: CompletedState.completed,
@@ -90,34 +87,20 @@ export class TasksController {
     }
 
   }
+
+
   @Post("/submission/:id")
-  async taskSubmissionController(@CurrentUser() user: userType, @Param() params: { id: string }, @Body() body: submissionTasksDto): Promise<void> {
-    console.log(body)
-    return;
-    // let update = await this.TasksService.submimissionApprove(user, params.id, body);
-    // return {
-    //   message: update.msg,
-    //   data: update.updatedTodos
-    // }
+  async taskSubmissionController(@CurrentUser() user: userType, @Param() params: { id: string }, @Body()
+  body: submissionTasksDto): Promise<MetaResponse> {
+
+    let update = await this.TasksService.submimissionApprove(user, params.id, body);
+    return {
+      message: update?.msg,
+      data: update?.updatedTodos
+    }
 
   }
 
-
-  // @Post("make-incomplete")
-  // async UpdateStatusToIncomplete(@CurrentUser() user: userType, @Body() body: { ids: string[] }): Promise<MetaResponse> {
-
-
-  //   const needToUpdate: UpdateTodoDto = {
-  //     completed: CompletedState.incompleted,
-  //   };
-
-  //   let update = await this.TasksService.update(body, user, needToUpdate);
-  //   return {
-  //     message: update.msg,
-  //     data: update,
-  //   }
-
-  // }
 
   @Delete(":id")
   async delete(@CurrentUser() user: userType, @Param() params: { id: string }, @Query('forceDelete', new DefaultValuePipe(false), ParseBoolPipe) forceDelete: boolean): Promise<MetaResponse> {

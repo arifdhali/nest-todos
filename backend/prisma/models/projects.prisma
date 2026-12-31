@@ -14,9 +14,8 @@ model Projects {
     created_at DateTime @default(now())
     updated_at DateTime @default(now())
 
-    projectsAssigned ProjectsAssigned[]
-    tasks            Tasks[]
-    users            Users              @relation(fields: [user_id], references: [id])
+    tasks Tasks[]
+    users Users   @relation(fields: [user_id], references: [id])
 
     @@index([user_id, project_status])
     @@index([startDate, endDate])

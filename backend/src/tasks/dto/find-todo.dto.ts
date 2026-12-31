@@ -3,7 +3,7 @@ import { IsEnum, IsIn, IsInt, IsOptional, IsString, Max, Min } from "class-valid
 
 export enum CompletedState {
     completed = 'completed',
-    progress = 'progress',
+    reject = 'reject',
     incompleted = 'incompleted',
     inreview = 'inreview',
 }

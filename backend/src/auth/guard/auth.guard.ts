@@ -1,4 +1,4 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 
@@ -27,6 +27,10 @@ export class AuthGuard implements CanActivate {
       let payload = await this.jwt.verifyAsync(token, {
         secret: this.cofigService.getOrThrow<string>("JWT_SECRET"),
       });
+
+      if (!payload.role) {
+        throw new ForbiddenException("Something went wrong, Please re-login")
+      }
       req["user"] = payload;
       return true;
 

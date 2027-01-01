@@ -339,6 +339,7 @@ export class AuthService {
                 sid: session.session_id,
                 username: oldPayload.user_name,
                 email: oldPayload.email,
+                role: oldPayload.role
             }
 
             const { sid } = newPayload;

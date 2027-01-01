@@ -10,6 +10,7 @@ model Projects {
     project_status  ProjectStatus @default(PENDING)
     attachment_url  String?
     attachment_name String?
+    completed_at DateTime? @default(now())
 
     created_at DateTime @default(now())
     updated_at DateTime @default(now())

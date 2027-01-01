@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `projects` ADD COLUMN `completed_at` DATETIME(3) NULL DEFAULT CURRENT_TIMESTAMP(3);

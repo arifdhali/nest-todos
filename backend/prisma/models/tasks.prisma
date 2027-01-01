@@ -13,8 +13,8 @@ model Tasks {
 
   taskShared      TaskShared[]
   history         SharedTodosHistory[]
-  user            Users                @relation(fields: [creator_id], references: [id])
-  projects        Projects             @relation(fields: [project_id], references: [id])
+  user            Users                @relation(fields: [creator_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  projects        Projects             @relation(fields: [project_id], references: [id], onDelete: Cascade, onUpdate: Cascade)
   taskAttachments TaskAttachments[]
 
   @@index([creator_id, created_at])

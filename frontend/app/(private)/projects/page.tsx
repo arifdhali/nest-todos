@@ -1,6 +1,6 @@
 "use client"
 import API from '@/lib/api/API';
-import { AllProjects } from '@/types/global';
+import { AllProjects, ProjectType } from '@/types/global';
 import { isAxiosError } from 'axios';
 import React, { useCallback, useEffect, useState } from 'react'
 import { toast } from 'sonner';
@@ -31,7 +31,7 @@ import {
 import { TodoFilters } from "@/types/global";
 import { Spinner } from "@/components/ui/spinner";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { BoardLane, DraggedProject, LaneType, } from '@/components/BoardLane';
+import BoardLane, { DraggedProject, LaneType, } from '@/components/BoardLane';
 
 
 
@@ -39,12 +39,13 @@ const Page = () => {
     const [projects, setProjects] = useState<AllProjects>();
     const [search, setSearch] = useState("");
     const [forceDelete, setForceDelete] = useState(false);
-    const [selectedProject, setSelectedProject] = useState<{ projectID: string } | null>(null);
+    const [selectedProject, setSelectedProject] = useState<{ projectID: string, type: ProjectType } | null>(null);
 
-    const delteDefaultMsg = "Are you sure you want to delete this task"
-    const [deleteModalContent, setDeleteModalContent] = useState(delteDefaultMsg);
-    const [deleteLoading, setDeleteLoading] = useState(false)
-    const [loading, setLoading] = useState(true)
+    const [loading, setLoading] = useState({
+        delete: false,
+        save: false,
+        loading: false
+    })
     const [filters, setFilters] = useState<TodoFilters>({
         status: 'all',
         search: "",
@@ -58,7 +59,10 @@ const Page = () => {
 
     useEffect(() => {
         const getProjects = async () => {
-            setLoading(true)
+            setLoading((prev) => ({
+                ...prev,
+                loading: true
+            }))
             try {
                 const response = await API.get(`/projects/all-projects`);
 
@@ -72,11 +76,16 @@ const Page = () => {
                     toast.error("Something went wrong");
                 }
             } finally {
-                setLoading(false)
+                setLoading((prev) => ({
+                    ...prev,
+                    loading: false
+                }))
             }
         }
         getProjects();
     }, [])
+
+
     const handleDropTask = useCallback(
         (projectID: string, to: LaneType) => {
 
@@ -94,13 +103,16 @@ const Page = () => {
         [draggedProject]
     );
     const handleCofirmMove = async () => {
-        setLoading(true)
         if (!pendingMove) return;
         const { from, to, projectId } = pendingMove;
-
+        setLoading((prev) => ({
+            ...prev,
+            save: true,
+        }))
         try {
             const response = await API.patch(`/projects/${projectId}/update`, {
-                project_status: to.toUpperCase()
+                project_status: to.toUpperCase(),
+                action: "move"
             });
             if (response.data.success) {
                 toast.success(response.data.message)
@@ -121,29 +133,64 @@ const Page = () => {
                 setPendingMove(null)
             }
 
+
         } catch (err) {
             toast.error(err.response.data.message || "Something went wrong.")
         } finally {
-            setLoading(false)
+            setLoading((prev) => ({
+                ...prev,
+                save: false,
+                loading: false
+            }))
         }
-
-
     }
-    const confirmDeleteTodo = async () => {
 
+
+
+    const confirmDeleteProject = async () => {
         if (!selectedProject?.projectID) return;
+        setLoading((prev) => ({
+            ...prev,
+            delete: true
+        }))
         try {
-
             const response = await API.delete(`/projects/${selectedProject.projectID}`);
+            if (response.data.success) {
+                const { data } = response;
 
-            console.log(response.data)
+                const deletedProject = projects && projects[selectedProject?.type].filter((project) => project.id != selectedProject.projectID);
+                setProjects((prev) => {
+                    if (!prev) return;
+                    return {
+                        ...prev,
+                        [selectedProject.type]: deletedProject
+                    }
+                })
+                setSelectedProject(null)
+                toast.success(data.message)
+            }
+
 
         } catch (err) {
-            toast.error(err.response.data.message)
+            toast.error(isAxiosError(err) ? err.response?.data.message : "Something went wrong!")
             console.log(err)
+        } finally {
+            setLoading((prev) => ({
+                ...prev,
+                delete: false
+            }))
         }
-
     }
+
+
+    const handleDeleteClick = useCallback((projectID: string, type: ProjectType) => {
+        setSelectedProject({ projectID, type });
+    }, []);
+
+    const handleDragEnd = useCallback(() => {
+        setDraggedProject(null);
+    }, []);
+
     return (
         <>
             <div className="p-8">
@@ -202,30 +249,30 @@ const Page = () => {
 
                 <div className="flex gap-4 overflow-x-auto pb-4">
                     <BoardLane
-                        onDeleteClick={(projectID) => setSelectedProject({ projectID })}
+                        onDeleteClick={handleDeleteClick}
                         onDropTask={handleDropTask}
                         draggedProject={draggedProject}
                         onDragStart={setDraggedProject}
-                        onDragEnd={() => setDraggedProject(null)}
-                        loading={loading}
+                        onDragEnd={handleDragEnd}
+                        loading={loading.loading}
                         type="not_assigned"
                         title={"Not Assigned"}
                         tasks={projects?.not_assigned}
                     />
                     <BoardLane
-                        onDeleteClick={(projectID) => setSelectedProject({ projectID })}
+                        onDeleteClick={handleDeleteClick}
                         onDropTask={handleDropTask}
                         draggedProject={draggedProject}
                         onDragStart={setDraggedProject}
-                        onDragEnd={() => setDraggedProject(null)}
-                        loading={loading} type="assigned" title={"Assigned Projects"} tasks={projects?.assigned} />
+                        onDragEnd={handleDragEnd}
+                        loading={loading.loading} type="assigned" title={"Assigned Projects"} tasks={projects?.assigned} />
                     <BoardLane
-                        onDeleteClick={(projectID) => setSelectedProject({ projectID })}
+                        onDeleteClick={handleDeleteClick}
                         onDropTask={handleDropTask}
                         draggedProject={draggedProject}
                         onDragStart={setDraggedProject}
-                        onDragEnd={() => setDraggedProject(null)}
-                        loading={loading} type="completed" title={"Completed Projects"} tasks={projects?.completed} />
+                        onDragEnd={handleDragEnd}
+                        loading={loading.loading} type="completed" title={"Completed Projects"} tasks={projects?.completed} />
 
                 </div>
 
@@ -248,7 +295,14 @@ const Page = () => {
                     </DialogHeader>
                     <DialogFooter className="mt-4 gap-2">
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />
-                        <Button onClick={handleCofirmMove}>Save changes</Button>
+
+                        <Button
+                            onClick={handleCofirmMove}
+                            variant="destructive"
+                            disabled={loading.save}>
+                            {loading.save && <Spinner />}
+                            Save changes
+                        </Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
@@ -260,20 +314,20 @@ const Page = () => {
                 <DialogContent  >
 
                     <DialogHeader>
-                        <DialogTitle>Delete this task?</DialogTitle>
+                        <DialogTitle>Delete this project?</DialogTitle>
                         <DialogDescription>
-                            {deleteModalContent}
+                            Are you sure you want to delete this project
                         </DialogDescription>
                     </DialogHeader>
 
                     <DialogFooter className="mt-4 gap-2">
                         <DialogClose render={<Button variant="outline">Cancel</Button>} />
                         <Button
-                            onClick={confirmDeleteTodo}
+                            onClick={confirmDeleteProject}
                             variant="destructive"
-                            disabled={deleteLoading}
+                            disabled={loading.delete}
                         >
-                            {deleteLoading && <Spinner />}
+                            {loading.delete && <Spinner />}
                             {forceDelete ? "Yes, delete anyway" : "Delete Task"}
                         </Button>
                     </DialogFooter>

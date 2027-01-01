@@ -8,8 +8,8 @@ model TaskShared {
   created_at DateTime @default(now())
   updated_at DateTime @default(now())
 
-  receiver Users @relation(fields: [members_id], references: [id])
-  todo     Tasks @relation(fields: [task_id], references: [id], onDelete: Cascade)
+  receiver Users @relation(fields: [members_id], references: [id], onDelete: Cascade)
+  tasks     Tasks @relation(fields: [task_id], references: [id], onDelete: Cascade)
 
   @@index([task_id])
   @@map("task_shared")

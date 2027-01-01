@@ -108,9 +108,13 @@ export class ProjectsController {
     }
 
     @Delete(":id")
-    async deleteProject(@CurrentUser() user: userType, @Param() param: { id: string }) {
-        console.log(param.id)
+    async deleteProject(@CurrentUser() user: userType, @Param() param: { id: string }): Promise<MetaResponse> {
 
-        const deleted = await this.projectsService.remove(user, param.id)
+        const result = await this.projectsService.remove(user, param.id)
+
+        return {
+            message: result.msg,
+            data: result.failedFiles
+        }
     }
 }

@@ -372,11 +372,8 @@ export class TasksService {
         take,
         skip,
         orderBy: [
-          {
-            priority: "asc"
-          },
-
-
+          { completed: "desc" },
+          { priority: "asc" },
         ]
       }),
       this.prismaService.tasks.count({
@@ -705,6 +702,7 @@ export class TasksService {
 
   async submitTasks(user: userType, taskIds: { ids: string[] }, needToUpdate?: UpdateTodoDto) {
 
+
     await this.userService.findByID(user.sub);
 
     const isMember = user.role == "user";
@@ -713,10 +711,17 @@ export class TasksService {
       where: {
         id: {
           in: taskIds.ids
+        },
+        taskShared: {
+          every: {
+            task_id: {
+              in: taskIds.ids
+            }
+          }
         }
       }
     });
-
+    console.log(task)
     if (!task) {
       throw new NotFoundException("Task is not found")
     }

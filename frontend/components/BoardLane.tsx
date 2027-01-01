@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useState, type DragEvent } from "react";
-import { ProjectInit, ProjectWithMembers } from "@/types/global";
+import { ProjectInit, ProjectType, ProjectWithMembers } from "@/types/global";
 import { EyeIcon, IndianRupee, PenBox, Trash } from "lucide-react";
 import Link from "next/link";
 import { Skeleton } from "./ui/skeleton";
@@ -12,9 +12,8 @@ export type DraggedProject = {
     from: LaneType;
 }
 import { motion } from "motion/react"
-import { Button } from "./ui/button";
 interface BoardLaneProps {
-    onDeleteClick: (projectID: string) => void;
+    onDeleteClick: (projectID: string, type: ProjectType) => void;
     type: LaneType;
     loading: boolean;
     title: string;
@@ -28,7 +27,7 @@ interface BoardLaneProps {
 const allowedTransitions: Record<LaneType, LaneType[]> = {
     not_assigned: ["assigned"],
     assigned: ["completed"],
-    completed: []
+    completed: ["assigned"]
 }
 
 const styles: Record<LaneType, { bar: string; badge: string; over: string; avatar: string, text: string; }> = {
@@ -55,7 +54,7 @@ const styles: Record<LaneType, { bar: string; badge: string; over: string; avata
     },
 };
 
-export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick, draggedProject, onDragStart, onDragEnd, onDropTask }: BoardLaneProps) => {
+const BoardLane = ({ type, loading, title, tasks = [], onDeleteClick, draggedProject, onDragStart, onDragEnd, onDropTask }: BoardLaneProps) => {
 
     const [isOver, setIsOver] = useState(false);
     const style = styles[type];
@@ -71,11 +70,7 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
         onDropTask?.(id, type);
         onDragEnd();
     };
-    useEffect(() => {
-        if (!canDrop) {
-            setIsOver(false);
-        }
-    }, [canDrop]);
+
     return (
         <section
             className={`min-w-70 flex-1 rounded-2xl border border-t-4 border-gray-200 p-4 transition ${style.bar} ${isOver ? `ring-2 ${style.over}` : "bg-gray-50/60"}`}
@@ -91,10 +86,7 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
 
                 {canDrop && !loading && (
                     <motion.div
-                        initial={{
-                            opacity: 0,
-                            scale: 0.95
-                        }}
+                        initial={false}
                         animate={{
                             opacity: 1,
                             scale: 1
@@ -112,10 +104,10 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                         }}
                         onDrop={handleDrop}
                         className={`flex min-h-50 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-4 transition-all duration-200
-                                ${type === "assigned" ? "border-amber-400 bg-amber-50" : "border-emerald-400 bg-emerald-50"}
+                                ${type === "not_assigned" ? "border-violet-400 bg-violet-50" : type === "assigned" ? "border-amber-400 bg-amber-50" : "border-emerald-400 bg-emerald-50"}
                                 ${isOver ? `ring-2 ${style.over}` : ""}`}>
                         <span className={`text-sm font-semibold ${style.text}`}>
-                            {type === "assigned" ? "Drop here to assign project" : "Drop here to complete project"}
+                            {type === "not_assigned" ? "Drop here to pending project" : type == "assigned" ? "Drop here to assign project" : "Drop here to complete project"}
                         </span>
 
                         <span className="text-xs text-gray-500">
@@ -141,19 +133,17 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                         </div>
                     ) : tasks.length > 0 ? (
                         tasks.map((task) => {
-                            console.log(task.status)
+
                             const members = "members" in task ? task.members : [];
                             return (
                                 <motion.article
-                                    draggable={type !== "completed"}
+                                    draggable={true}
                                     key={task.id}
                                     tabIndex={0}
                                     className="cursor-grab rounded-xl border border-gray-200 bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 active:cursor-grabbing"
                                     onDragStart={(e) => {
-
                                         e.dataTransfer.setData("text/plain", task.id);
                                         e.dataTransfer.effectAllowed = "move";
-
                                         onDragStart({
                                             id: task.id,
                                             title: task.title,
@@ -161,6 +151,7 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                                         })
                                     }}
                                     onDragEnd={() => {
+                                        setIsOver(false);
                                         onDragEnd();
                                     }}
                                     onDrop={handleDrop}
@@ -171,17 +162,17 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                                         {task.title}
                                         <div className="flex items-center gap-2">
 
-                                            <button onClick={() => onDeleteClick(task.id)} className=" rounded-md flex items-center justify-center w-7 h-7 bg-red-100 hover:bg-red-400 hover:text-white transition-all cursor-pointer "  >
+                                            <button onClick={() => onDeleteClick(task.id, type)} className=" rounded-md flex items-center justify-center w-7 h-7 bg-red-100 hover:bg-red-400 hover:text-white transition-all cursor-pointer "  >
                                                 <Trash size={16} />
                                             </button>
                                             <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/view`}>
                                                 <EyeIcon size={16} />
                                             </Link>
-                                            {/* {type == "not_assigned" && ( */}
-                                            <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/edit`}>
-                                                <PenBox size={16} />
-                                            </Link>
-                                            {/* )} */}
+                                            {type !== "completed" && (
+                                                <Link className=" rounded-md flex items-center justify-center w-7 h-7 bg-violet-100 hover:bg-violet-400 hover:text-white transition-all  " href={`/projects/${task.id}/edit`}>
+                                                    <PenBox size={16} />
+                                                </Link>
+                                            )}
                                         </div>
                                     </h3>
 
@@ -229,12 +220,13 @@ export const BoardLane = memo(({ type, loading, title, tasks = [], onDeleteClick
                             );
                         })
 
-                    ) : (
+                    ) : !canDrop ? (
                         <div className="rounded-xl border-2 border-dashed border-gray-200 py-10 h-60 flex items-center justify-center text-center text-sm text-gray-500">
                             No projects here yet
                         </div>
-                    )}
+                    ) : null}
             </div>
         </section >
     );
-});
+};
+export default memo(BoardLane);

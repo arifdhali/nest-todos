@@ -38,7 +38,7 @@ export default function AddProjectPage() {
 
     const router = useRouter();
     const { id } = useParams<{ id: string }>();
-    const [loading, setLoading] = useState(false);
+    const [loading, setLoading] = useState(true);
     const [existingAttachment, setExistingAttachment] = useState<{ url: string; title: string } | null>(null);
     const { control, handleSubmit, formState, setError, reset } = useForm<AddProjectValues>({
         resolver: zodResolver(addProjectSchema),
@@ -55,7 +55,6 @@ export default function AddProjectPage() {
 
     useEffect(() => {
         async function fetchProject() {
-            setLoading(true)
             try {
                 const response = await API.get(`/projects/${id}`)
                 if (response.data.success) {
@@ -75,7 +74,7 @@ export default function AddProjectPage() {
                     })
                 }
             } catch (err) {
-                // router.back()
+                toast.error("Something went wrong. Please try again")
             } finally {
                 setLoading(false)
             }
@@ -394,6 +393,7 @@ export default function AddProjectPage() {
                                                     ref={field.ref}
                                                     onBlur={field.onBlur}
                                                     aria-invalid={fieldState.invalid}
+                                                    className="cursor-pointer"
                                                     onChange={(e) =>
                                                         field.onChange(e.target.files?.[0] ?? null)
                                                     }
@@ -425,7 +425,7 @@ export default function AddProjectPage() {
                                         {formState.isSubmitting && (
                                             <Spinner />
                                         )}
-                                        {formState.isSubmitting ? "Updating... Project..." : "Update Project"}
+                                        {formState.isSubmitting ? "Updating..." : "Update Project"}
 
                                     </Button>
                                 </div>

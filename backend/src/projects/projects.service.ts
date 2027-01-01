@@ -3,8 +3,9 @@ import { CreateProjectDto, ProjectsQueryDto } from './dto/new-project.dto.js';
 import { FILE_EXTENSIONS, userType } from '../common/constant/constant.js';
 import { PrismaService } from '../prismaConfig/prisma.service.js';
 import { UsersService } from '../users/users.service.js';
-import { ProjectStatus, UpdateProjectDto } from './dto/update-project.dto.js';
+import { actionsType, ProjectStatus, UpdateProjectDto } from './dto/update-project.dto.js';
 import { deleteStoredFile, saveAttachment } from '../common/utils/file.js';
+import { completedState } from '../generated/prisma/enums.js';
 
 @Injectable()
 export class ProjectsService {
@@ -97,7 +98,12 @@ export class ProjectsService {
 
             where: {
                 user_id: user.sub,
-                status: true
+                status: true,
+                NOT: [
+                    {
+                        project_status: ProjectStatus.COMPLETED
+                    }
+                ]
             },
             select: {
                 id: true,
@@ -153,27 +159,28 @@ export class ProjectsService {
                 id: true,
                 title: true,
                 budget: true,
+                status: true,
                 project_status: true,
                 tasks: {
                     select: {
                         taskShared: {
                             select: {
-                                members_id: true,
                                 receiver: {
                                     select: {
                                         id: true,
                                         first_name: true
-                                    }
-                                }
-                            }
+                                    },
+                                },
+                            },
                         }
 
-                    }
+                    },
                 },
             },
-            orderBy: [{
-                created_at: "asc"
-            }
+            orderBy: [
+                {
+                    created_at: "desc"
+                }
             ]
         });
 
@@ -186,6 +193,7 @@ export class ProjectsService {
                 id: true,
                 title: true,
                 project_status: true,
+                status: true,
                 budget: true,
                 tasks: {
                     select: {
@@ -205,7 +213,7 @@ export class ProjectsService {
                 },
             },
             orderBy: [{
-                updated_at: "asc"
+                completed_at: "asc"
             }]
         });
 
@@ -218,20 +226,15 @@ export class ProjectsService {
                         id: user.receiver.id,
                         first_name: user.receiver.first_name
                     }))
-                );
-
-                const uniqueMembers = [
-                    ...new Map(
-                        members.map((member) => [member.id, member])
-                    ).values()
-                ];
-
+                ).sort((a, b) => a.id - b.id);
+                const uniqueMember = [...new Map(members.map((user) => [user.id, user])).values()];
                 return {
                     id: assigned.id,
                     title: assigned.title,
                     project_status: assigned.project_status,
+                    status: assigned.status,
                     budget: assigned.budget,
-                    members: uniqueMembers
+                    members: uniqueMember || []
                 };
 
             }),
@@ -243,64 +246,67 @@ export class ProjectsService {
                     }))
                 );
 
-                const uniqueMembers = [
-                    ...new Map(
-                        members.map((member) => [member.id, member])
-                    ).values()
-                ];
+                const uniqueMember = [...new Map(members.map((user) => [user.id, user])).values()];
 
                 return {
                     id: complete.id,
                     title: complete.title,
                     project_status: complete.project_status,
                     budget: complete.budget,
-                    members: uniqueMembers
+                    status: complete.status,
+                    members: uniqueMember || []
                 };
             }),
         }
+
         return payload;
 
     }
 
     async update(user: userType, data: UpdateProjectDto, projectID: string, file?: Express.Multer.File) {
 
-
-        console.log(data)
         await this.userServices.findByID(user.sub);
         let existingProject = await this.prismaService.projects.findFirst({
             where: {
                 id: projectID,
-                user_id: user.sub
+                user_id: user.sub,
+                // status: true,
             }
         });
+
         if (!existingProject) {
             throw new NotFoundException("Project is not found.");
         }
-        const { project_status, ...rest } = data;
+        const { project_status, action, ...rest } = data;
 
-        if (project_status == "COMPLETED") {
-            const unfinishedTask = await this.prismaService.tasks.findMany({
-                where: {
-                    project_id: projectID,
-                    status: true,
-                    completed: {
-                        not: "completed"
-                    }
-                }
-            })
-
-            if (unfinishedTask.length > 0) {
-                throw new BadRequestException("Complete all active tasks before marking this project as completed.")
-
-            }
+        if (action === actionsType?.move && !existingProject.status) {
+            throw new BadRequestException("Activate your project to assign tasks.");
+        } else if (action === actionsType.edit && existingProject.project_status == "COMPLETED") {
+            throw new BadRequestException("This project is already completed and cannot be modified.");
         }
-
 
         const startDate = data.startDate ?? existingProject.startDate;
         const endDate = data.endDate ?? existingProject.endDate;
 
         if (new Date(endDate) < new Date(startDate)) {
             throw new BadRequestException("End date cannot be before start date.");
+        }
+
+        if (project_status == ProjectStatus.COMPLETED) {
+            const unfinishedTask = await this.prismaService.tasks.findMany({
+                where: {
+                    project_id: projectID,
+                    status: true,
+                    completed: {
+                        not: completedState.completed
+                    }
+                }
+            })
+
+            if (unfinishedTask.length > 0) {
+                throw new ConflictException("Complete all active tasks before marking this project as completed.")
+
+            }
         }
 
         const attachmentData = file ? await saveAttachment(file, this.folderName, FILE_EXTENSIONS) : null;
@@ -314,7 +320,10 @@ export class ProjectsService {
                 data: {
                     ...rest,
                     ...(project_status !== undefined && {
-                        project_status: project_status
+                        project_status: project_status,
+                        ...(project_status == ProjectStatus.COMPLETED && {
+                            completed_at: new Date().toISOString()
+                        })
                     }),
                     ...(attachmentData && {
                         attachment_url: attachmentData.attachment,
@@ -378,6 +387,9 @@ export class ProjectsService {
 
         return project
     }
+
+
+
     async remove(user: userType, projectID: string, confirmDelete: boolean = false) {
 
         await this.userServices.findByID(user.sub)
@@ -385,36 +397,74 @@ export class ProjectsService {
         const isProjectsHas = await this.prismaService.projects.findMany({
             where: {
                 id: projectID,
-                OR: [
-                    {
-                        tasks: {
-                            some: {}
-                        },
-                    }
-
-                ]
-
+                tasks: {
+                    some: {}
+                },
             },
+            select: {
+                attachment_name: true,
+                attachment_url: true,
+                tasks: {
+                    where: {
+                        status: true,
+                        NOT: [
+                            { completed: completedState.completed }
+                        ],
+                        taskAttachments: {
+                            every: {}
+                        }
+                    },
+                    select: {
+                        taskAttachments: {
+                            select: {
+                                url: true,
+                            }
+                        }
+                    }
+                }
+            }
         });
 
+        const isRunningTask = isProjectsHas[0]?.tasks ?? [];
 
-        if (isProjectsHas && !confirmDelete) {
-
-            throw new ConflictException("It has already assigned tasks")
+        if (isRunningTask.length > 0 && !confirmDelete) {
+            throw new ConflictException("It has already active assigned tasks")
         }
 
-        // try {
-        //     await this.prismaService.$transaction(async (ts) => {
-        //         await ts.projects.delete({
-        //             where: {
-        //                 id: projectID,
-        //                 user_id: user.sub,
-        //             }
-        //         })
-        //     })
-        // } catch (err) {
+        const attachementPaths = isProjectsHas.flatMap((project) => ([
+            project.attachment_url,
+            ...project.tasks.flatMap((task) => task.taskAttachments.map((attach) => attach.url))
+        ]))
+
+        await this.prismaService.$transaction(async (ts) => {
+            await ts.projects.delete({
+                where: {
+                    id: projectID,
+                    user_id: user.sub,
+                }
+            })
+        })
+
+        const result = await Promise.allSettled(
+            attachementPaths.map(async (path) => {
+                if (!(await deleteStoredFile(String(path)))) {
+                    throw {
+                        message: "File deletion failed",
+                        path
+                    };
+                }
+            })
+        )
+
+        const failedFiles = result.filter((fi) => fi.status === "rejected").map((fi) => fi.reason);
+
+        // if (failedFiles.length > 0) {
 
         // }
 
+        return {
+            msg: "Project is deleted successfully",
+            failedFiles: !failedFiles
+        }
     }
 }

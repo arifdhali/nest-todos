@@ -13,6 +13,7 @@ import {
     AlertTriangle,
     Inbox,
     Clock3,
+    Eye,
 } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -477,7 +478,15 @@ export default function TodosPage() {
                                                         </TableCell>
                                                         <TableCell>
                                                             <div className="flex items-center justify-center gap-1">
-
+                                                                <Button
+                                                                    variant="ghost"
+                                                                    size="icon"
+                                                                    aria-label="View task"
+                                                                >
+                                                                    <Link href={`/tasks/${todo.id}/view`}>
+                                                                        <Eye size={17} />
+                                                                    </Link>
+                                                                </Button>
                                                                 {
                                                                     todo.isOwner && (
                                                                         <>

@@ -9,6 +9,10 @@ export enum ProjectStatus {
     ASSIGNED = "ASSIGNED",
     COMPLETED = "COMPLETED",
 }
+export enum actionsType {
+    move = "move",
+    edit = "edit"
+}
 export class UpdateProjectDto extends PartialType(OmitType(CreateProjectDto, ["status"] as const)) {
     @IsOptional()
     @IsEnum(ProjectStatus)
@@ -18,4 +22,10 @@ export class UpdateProjectDto extends PartialType(OmitType(CreateProjectDto, ["s
     @IsBoolean()
     @Transform(parseBoolean, { toClassOnly: true })
     status?: boolean;
+
+
+    @IsOptional()
+    @IsEnum(actionsType)
+    action?: actionsType = actionsType.edit;
 }
+

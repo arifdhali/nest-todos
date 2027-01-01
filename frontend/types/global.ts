@@ -71,6 +71,7 @@ export interface PaginationMeta {
     hasPreviousPage: boolean;
 }
 
+export type ProjectType = keyof AllProjects;
 
 // export interface viewProject extends ProjectInit {
 
@@ -91,3 +92,4 @@ export const NotificationsType = {
     TODOS: '/todos',
     COMMENTS: '/comments',
 }
+
